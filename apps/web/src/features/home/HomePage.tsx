@@ -68,14 +68,14 @@ export function HomePage() {
           </Stack>
         ))}
       </SimpleGrid>
-      <Group mt="md" grow>
+      <SimpleGrid mt="md" cols={{ base: 1, xs: 2 }} spacing="sm">
         <Button component={Link} to={`/time/${home.weekStart}?day=${today}`} leftSection={<IconPlus size={18} />}>
           Log time for today
         </Button>
         <Button component={Link} to={`/time/${home.weekStart}/projects`} variant="default" leftSection={<IconListCheck size={18} />}>
           Fill several projects
         </Button>
-      </Group>
+      </SimpleGrid>
     </Card>
   );
 
