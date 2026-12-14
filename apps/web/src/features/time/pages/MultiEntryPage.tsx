@@ -1,5 +1,4 @@
 import { Anchor, Badge, Box, Button, Card, Grid, Group, NumberInput, Paper, Progress, Stack, Text, UnstyledButton } from '@mantine/core';
-import { useMediaQuery } from '@mantine/hooks';
 import { IconChevronRight } from '@tabler/icons-react';
 import { isValidWeekStart, ProjectWeek, todayIso } from '@timetrax/shared';
 import { useMemo, useState } from 'react';
@@ -8,9 +7,10 @@ import { DayStrip } from '@/components/DayStrip';
 import { PageHeader } from '@/components/PageHeader';
 import { SaveIndicator } from '@/components/SaveIndicator';
 import { ErrorState, LoadingState } from '@/components/States';
+import { WeekSwitcher } from '@/components/WeekSwitcher';
 import { fmtDayLong, fmtHours, fmtWeek, fmtWeekday, plural } from '@/lib/format';
-import { useIsPhone } from '@/lib/responsive';
-import { DescriptionsPanel } from '../components/DayList';
+import { useIsDesktop, useIsPhone } from '@/lib/responsive';
+import { CellPanel } from '../components/CellPanel';
 import { EntrySheet, EntryTarget } from '../components/EntryEditor';
 import { DayTotalsCard, GridHandlers, gridKeyDown, ProjectCard } from '../components/ProjectGrid';
 import { cellTotal, dayTotals, getCell, isEditable, projectTotal, rowTotal, setCell, typedHoursPatch, weekTotals } from '../model/grid';
@@ -48,7 +48,9 @@ function MultiEntry({ weekStart }: { weekStart: string }) {
     navigate(`/time/${weekStart}/submit${withHours.length ? `?projects=${withHours.join(',')}` : ''}`);
   };
   const changeUrl = `/time/${weekStart}/projects${params.get('day') ? `?day=${params.get('day')}` : ''}`;
-  const props = { editor, picked, others, weekStart, setTarget, goSubmit, changeUrl };
+  // Switching week keeps the same projects.
+  const weekUrl = (w: string) => `/time/${w}/entry?projects=${ids.join(',')}`;
+  const props = { editor, picked, others, weekStart, setTarget, goSubmit, changeUrl, weekUrl };
 
   return (
     <>
@@ -66,16 +68,17 @@ interface Props {
   setTarget: (t: EntryTarget) => void;
   goSubmit: () => Promise<void>;
   changeUrl: string;
+  weekUrl: (weekStart: string) => string;
 }
 
-function DesktopEntry({ editor, picked, others, weekStart, setTarget, goSubmit, changeUrl }: Props) {
+function DesktopEntry({ editor, picked, others, weekStart, setTarget, goSubmit, changeUrl, weekUrl }: Props) {
   const view = editor.view!;
-  const wide = useMediaQuery('(min-width: 90em)');
-  const [focused, setFocused] = useState(picked[0]!.projectId);
+  const wide = useIsDesktop();
+  const [panelCell, setPanelCell] = useState<EntryTarget | null>(null);
   const handlers: GridHandlers = {
     onTyped: (projectId, taskId, date, hours, isLeave) => editor.setCell(projectId, taskId, date, typedHoursPatch(hours, isLeave)),
     onOpen: setTarget,
-    onFocusCell: (t) => setFocused(t.projectId!),
+    onFocusCell: setPanelCell,
   };
   const copyLeft = (el: HTMLElement) => {
     const p = view.projects.find((x) => x.projectId === Number(el.dataset.project));
@@ -85,7 +88,6 @@ function DesktopEntry({ editor, picked, others, weekStart, setTarget, goSubmit, 
     editor.setCell(p.projectId, Number(el.dataset.task), el.dataset.date!, v);
   };
   let offset = 0;
-  const focusedProject = picked.find((p) => p.projectId === focused) ?? picked[0]!;
 
   return (
     <>
@@ -101,7 +103,8 @@ function DesktopEntry({ editor, picked, others, weekStart, setTarget, goSubmit, 
         }
       />
       <Group gap="xs" mb="md">
-        <Text size="sm" c="dimmed">
+        <WeekSwitcher weekStart={weekStart} to={weekUrl} />
+        <Text size="sm" c="dimmed" ml="sm">
           Entering hours for
         </Text>
         {picked.map((p) => (
@@ -124,19 +127,17 @@ function DesktopEntry({ editor, picked, others, weekStart, setTarget, goSubmit, 
             <DayTotalsCard projects={view.projects} days={view.days} title="All projects" lockedRows={others} />
           </Stack>
         </Grid.Col>
-        {wide && (
-          <Grid.Col span={3}>
-            <Box pos="sticky" top={80}>
-              <DescriptionsPanel project={focusedProject} days={view.days} onOpen={setTarget} />
-            </Box>
-          </Grid.Col>
-        )}
+        <Grid.Col span={wide ? 3 : 12}>
+          <Box pos="sticky" top={80}>
+            <CellPanel projects={picked} days={view.days} target={panelCell} onSelect={setPanelCell} onChange={editor.setCell} />
+          </Box>
+        </Grid.Col>
       </Grid>
     </>
   );
 }
 
-function PhoneEntry({ editor, picked, weekStart, setTarget, goSubmit, changeUrl }: Props) {
+function PhoneEntry({ editor, picked, weekStart, setTarget, goSubmit, changeUrl, weekUrl }: Props) {
   const view = editor.view!;
   const [params, setParams] = useSearchParams();
   const today = todayIso();
@@ -175,6 +176,9 @@ function PhoneEntry({ editor, picked, weekStart, setTarget, goSubmit, changeUrl 
           </Anchor>
         }
       />
+      <Box mb="sm">
+        <WeekSwitcher weekStart={weekStart} to={weekUrl} />
+      </Box>
       <DayStrip days={view.days} totals={totals} selected={day} onSelect={setDay} />
       <Group gap="xs" mt="sm" mb="md" wrap="nowrap">
         <Text size="sm" c="dimmed" style={{ whiteSpace: 'nowrap' }}>

@@ -14,6 +14,7 @@ import { fmtHours, fmtShort, fmtWeek, plural } from '@/lib/format';
 import { useIsPhone } from '@/lib/responsive';
 import { useMe } from '@/lib/session';
 import { isEditable, projectTotal } from '../model/grid';
+import { TimeSwitch } from './WeekPage';
 
 /** F16 default: the last picks are remembered in this browser only. */
 const picksKey = (userId: string) => `timetrax.lastPicks.${userId}`;
@@ -68,8 +69,44 @@ function Chooser({ view }: { view: WeekView }) {
   const entryUrl = (ids: (string | number)[]) =>
     `/time/${view.weekStart}/entry?projects=${ids.join(',')}${day ? `&day=${day}` : ''}`;
 
+  const header = (
+    <>
+      <PageHeader title="Choose projects" subtitle={`${fmtWeek(view.weekStart)} · step 1 of 2`} actions={!phone && <TimeSwitch value="week" />} />
+      <Group justify="space-between" mt={-8}>
+        <WeekSwitcher weekStart={view.weekStart} to={(w) => `/time/${w}/projects`} />
+        {!phone && (
+          <Anchor component={Link} to={`/time/${view.weekStart}`} size="sm">
+            All projects in one grid
+          </Anchor>
+        )}
+      </Group>
+    </>
+  );
+
   if (!view.projects.length) {
-    return <EmptyState title="You're not assigned to any projects this week.">Your admin adds you to projects.</EmptyState>;
+    return (
+      <Stack>
+        {header}
+        <EmptyState title="You're not assigned to any projects this week.">Your admin adds you to projects.</EmptyState>
+      </Stack>
+    );
+  }
+  if (!tickable.length) {
+    return (
+      <Stack>
+        {header}
+        <EmptyState
+          title="Everything for this week is submitted."
+          action={
+            <Button variant="default" component={Link} to={`/time/${view.weekStart}`}>
+              View the week
+            </Button>
+          }
+        >
+          Pick another week to enter hours.
+        </EmptyState>
+      </Stack>
+    );
   }
   // One project: skip straight to entering hours.
   if (tickable.length === 1) return <Navigate to={entryUrl([tickable[0]!.projectId])} replace />;
@@ -88,13 +125,8 @@ function Chooser({ view }: { view: WeekView }) {
 
   return (
     <Stack pb={phone ? 90 : 0}>
-      <PageHeader
-        title="Choose projects"
-        subtitle={`${fmtWeek(view.weekStart)} · step 1 of 2`}
-        back={`/time/${view.weekStart}`}
-        actions={!phone && <WeekSwitcher weekStart={view.weekStart} to={(w) => `/time/${w}/projects`} />}
-      />
-      <Text size="sm" c="dimmed" mt={-12}>
+      {header}
+      <Text size="sm" c="dimmed">
         Tick every project you worked on this week. You enter their hours together on the next screen.
       </Text>
       <Group justify="space-between">
@@ -213,9 +245,6 @@ function Chooser({ view }: { view: WeekView }) {
             {picked.length} of {tickable.length} projects selected
           </Text>
           <Group>
-            <Button variant="default" component={Link} to={`/time/${view.weekStart}`}>
-              Cancel
-            </Button>
             {button}
           </Group>
         </Group>

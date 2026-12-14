@@ -13,7 +13,6 @@ import {
   Text,
   Title,
 } from '@mantine/core';
-import { useMediaQuery } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import { IconCopy, IconDots, IconHistory, IconListCheck, IconPlus } from '@tabler/icons-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -28,8 +27,9 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/States';
 import { WeekSwitcher } from '@/components/WeekSwitcher';
 import { keys } from '@/lib/api/keys';
 import { fmtDayLong, fmtHours } from '@/lib/format';
-import { useIsPhone } from '@/lib/responsive';
-import { DayList, DescriptionsPanel } from '../components/DayList';
+import { useIsDesktop, useIsPhone } from '@/lib/responsive';
+import { CellPanel } from '../components/CellPanel';
+import { DayList } from '../components/DayList';
 import { EntrySheet, EntryTarget } from '../components/EntryEditor';
 import { DayTotalsCard, GridHandlers, gridKeyDown, ProjectCard } from '../components/ProjectGrid';
 import { copyInto, dayTotals, isEditable, setCell, submittable, typedHoursPatch, weekTotals } from '../model/grid';
@@ -37,6 +37,11 @@ import { fetchWeek, useWeekEditor, WeekEditor } from '../useWeekEditor';
 
 export function CurrentWeekRedirect() {
   return <Navigate to={`/time/${weekStartOf(todayIso())}`} replace />;
+}
+
+/** "Time" in the nav: choose projects for this week (C7), then enter their hours (C8). */
+export function TimeLanding() {
+  return <Navigate to={`/time/${weekStartOf(todayIso())}/projects`} replace />;
 }
 
 export function WeekPage() {
@@ -89,9 +94,9 @@ interface ScreenProps {
 }
 
 function DesktopWeek({ view, editor, weekStart, setTarget, openCopy, goSubmit, submitCount }: ScreenProps) {
-  const wide = useMediaQuery('(min-width: 90em)');
+  const wide = useIsDesktop();
   const [params] = useSearchParams();
-  const [focusedProject, setFocusedProject] = useState<number | undefined>(Number(params.get('project')) || view.projects.find(isEditable)?.projectId);
+  const [panelCell, setPanelCell] = useState<EntryTarget | null>(null);
   const totals = weekTotals(view.projects);
 
   useEffect(() => {
@@ -102,7 +107,7 @@ function DesktopWeek({ view, editor, weekStart, setTarget, openCopy, goSubmit, s
   const handlers: GridHandlers = {
     onTyped: (projectId, taskId, date, hours, isLeave) => editor.setCell(projectId, taskId, date, typedHoursPatch(hours, isLeave)),
     onOpen: setTarget,
-    onFocusCell: (t) => setFocusedProject(t.projectId),
+    onFocusCell: setPanelCell,
   };
   const copyLeft = (el: HTMLElement) => {
     const projectId = Number(el.dataset.project);
@@ -118,7 +123,7 @@ function DesktopWeek({ view, editor, weekStart, setTarget, openCopy, goSubmit, s
   };
 
   let rowOffset = 0;
-  const focused = view.projects.find((p) => p.projectId === focusedProject);
+  const panelProjects = view.projects.filter((p) => p.projectId === panelCell?.projectId);
 
   return (
     <>
@@ -168,13 +173,17 @@ function DesktopWeek({ view, editor, weekStart, setTarget, openCopy, goSubmit, s
               <DayTotalsCard projects={view.projects} days={view.days} />
             </Stack>
           </Grid.Col>
-          {wide && focused && (
-            <Grid.Col span={3}>
-              <Box pos="sticky" top={80}>
-                <DescriptionsPanel project={focused} days={view.days} onOpen={setTarget} />
-              </Box>
-            </Grid.Col>
-          )}
+          <Grid.Col span={wide ? 3 : 12}>
+            <Box pos="sticky" top={80}>
+              <CellPanel
+                projects={panelProjects.length ? panelProjects : view.projects.filter(isEditable).slice(0, 1)}
+                days={view.days}
+                target={panelCell}
+                onSelect={setPanelCell}
+                onChange={editor.setCell}
+              />
+            </Box>
+          </Grid.Col>
         </Grid>
       )}
     </>
@@ -259,7 +268,7 @@ function PhoneWeek({ view, editor, weekStart, setTarget, openCopy, goSubmit, sub
   );
 }
 
-/** "This week | History" switch in the Time header (C1, C6). */
+/** "Enter time | History" switch in the Time header (C1, C6, C7). */
 export function TimeSwitch({ value }: { value: 'week' | 'history' }) {
   const navigate = useNavigate();
   return (
@@ -267,7 +276,7 @@ export function TimeSwitch({ value }: { value: 'week' | 'history' }) {
       value={value}
       onChange={(v) => navigate(v === 'week' ? '/time' : '/time/history')}
       data={[
-        { value: 'week', label: 'This week' },
+        { value: 'week', label: 'Enter time' },
         { value: 'history', label: 'History' },
       ]}
     />

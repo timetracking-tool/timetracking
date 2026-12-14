@@ -220,11 +220,11 @@ export function ProjectCard({ project, days, rowOffset, handlers, collapsible = 
           </Alert>
         )}
         {extra}
-        <Table.ScrollContainer minWidth={760}>
+        <Table.ScrollContainer minWidth={680}>
           <Table verticalSpacing={2} horizontalSpacing="xs" layout="fixed">
             <Table.Thead>
               <Table.Tr>
-                <Table.Th w={220}>Task</Table.Th>
+                <Table.Th w={190}>Task</Table.Th>
                 {days.map((d) => (
                   <Table.Th key={d} ta="center" bg={d === today ? 'var(--mantine-color-trax-light)' : isWeekend(d) ? 'var(--mantine-color-default-hover)' : undefined}>
                     <Text size="xs" fw={600} c={d === today ? 'trax.7' : undefined}>
@@ -296,12 +296,12 @@ export function DayTotalsCard({ projects, days, title = 'Day total', lockedRows 
   const weekBillable = billable.reduce((s, v) => s + v, 0);
   return (
     <Card padding={0}>
-      <Table.ScrollContainer minWidth={760}>
+      <Table.ScrollContainer minWidth={680}>
         <Table verticalSpacing={6} horizontalSpacing="xs" layout="fixed">
           <Table.Tbody>
             {lockedRows?.map((p) => (
               <Table.Tr key={p.projectId}>
-                <Table.Td w={220}>
+                <Table.Td w={190}>
                   <Group gap={6} wrap="nowrap">
                     <IconLock size={14} color="var(--tt-muted)" />
                     <Text size="sm" c="dimmed" truncate>
@@ -324,7 +324,7 @@ export function DayTotalsCard({ projects, days, title = 'Day total', lockedRows 
               </Table.Tr>
             ))}
             <Table.Tr>
-              <Table.Td w={220}>
+              <Table.Td w={190}>
                 <Text fw={700} size="sm">
                   {title}
                 </Text>

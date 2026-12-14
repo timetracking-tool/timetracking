@@ -25,7 +25,7 @@ import { DetailPage } from '@/features/time/pages/DetailPage';
 import { HistoryPage } from '@/features/time/pages/HistoryPage';
 import { MultiEntryPage } from '@/features/time/pages/MultiEntryPage';
 import { SubmitPage } from '@/features/time/pages/SubmitPage';
-import { CurrentWeekRedirect, WeekPage } from '@/features/time/pages/WeekPage';
+import { TimeLanding, WeekPage } from '@/features/time/pages/WeekPage';
 import { useCan, useSession } from '@/lib/session';
 import { AppLayout } from './shell/AppLayout';
 
@@ -74,7 +74,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <Landing /> },
           { path: 'home', element: <HomePage /> },
-          { path: 'time', element: <CurrentWeekRedirect /> },
+          { path: 'time', element: <TimeLanding /> },
           { path: 'time/history', element: <HistoryPage /> },
           { path: 'time/:weekStart', element: <WeekPage /> },
           { path: 'time/:weekStart/submit', element: <SubmitPage /> },
