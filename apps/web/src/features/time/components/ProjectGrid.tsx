@@ -1,0 +1,387 @@
+import { ActionIcon, Alert, Anchor, Badge, Box, Card, Collapse, Group, Table, Text, Tooltip, UnstyledButton } from '@mantine/core';
+import { IconChevronDown, IconChevronRight, IconLock } from '@tabler/icons-react';
+import { isWeekend, ProjectWeek, todayIso } from '@timetrax/shared';
+import { KeyboardEvent, ReactNode, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { StatusBadge } from '@/components/StatusBadge';
+import { fmtDay, fmtDom, fmtHours, fmtShort, fmtWeekday } from '@/lib/format';
+import {
+  cellTotal,
+  CellValue,
+  dayTotal,
+  getCell,
+  hasDescription,
+  isEditable,
+  isSplit,
+  projectTotal,
+  rowTotal,
+} from '../model/grid';
+import type { EntryTarget } from './EntryEditor';
+
+export interface GridHandlers {
+  onTyped: (projectId: number, taskId: number, date: string, hours: number, isLeave: boolean) => void;
+  onOpen: (target: EntryTarget) => void;
+  onFocusCell?: (target: EntryTarget) => void;
+}
+
+const parseHours = (s: string): number | null => {
+  if (s.trim() === '') return 0;
+  const n = Number(s.replace(',', '.'));
+  return Number.isFinite(n) && n >= 0 && n <= 24 ? Math.round(n * 100) / 100 : null;
+};
+
+/** One editable grid cell. Split cells open the entry sheet so parts and total can't disagree. */
+function CellInput(props: {
+  projectId: number;
+  taskId: number;
+  taskName: string;
+  date: string;
+  value: CellValue;
+  isLeave: boolean;
+  editable: boolean;
+  row: number;
+  col: number;
+  handlers: GridHandlers;
+}) {
+  const { projectId, taskId, taskName, date, value, isLeave, editable, row, col, handlers } = props;
+  const total = cellTotal(value);
+  const [text, setText] = useState(total ? String(total) : '');
+  const [focused, setFocused] = useState(false);
+  const [invalid, setInvalid] = useState(false);
+
+  useEffect(() => {
+    if (!focused) setText(total ? String(total) : '');
+  }, [total, focused]);
+
+  const described = hasDescription(value);
+  const label = `${taskName}, ${fmtDay(date)}, ${fmtHours(total)} hours${described ? ', has a description' : ''}${value.nonBillable > 0 ? ', includes non-billable hours' : ''}`;
+  const target = { projectId, taskId, date };
+  const markers = (
+    <>
+      {described && (
+        <Box
+          aria-hidden
+          style={{ position: 'absolute', top: 0, right: 0, width: 0, height: 0, borderTop: '8px solid var(--mantine-color-trax-5)', borderLeft: '8px solid transparent' }}
+        />
+      )}
+      {value.nonBillable > 0 && !isLeave && (
+        <Box aria-hidden style={{ position: 'absolute', bottom: 4, left: 5, width: 5, height: 5, borderRadius: 5, background: 'var(--mantine-color-orange-6)' }} />
+      )}
+    </>
+  );
+  const common = {
+    'data-row': row,
+    'data-col': col,
+    'data-project': projectId,
+    'data-task': taskId,
+    'data-date': date,
+    'aria-label': label,
+  };
+
+  if (!editable || isSplit(value)) {
+    return (
+      <UnstyledButton
+        {...common}
+        onClick={() => handlers.onOpen(target)}
+        onFocus={() => handlers.onFocusCell?.(target)}
+        className="num"
+        style={{ position: 'relative', width: '100%', height: 34, borderRadius: 6, textAlign: 'center', color: editable ? undefined : 'var(--tt-muted)' }}
+      >
+        {total ? fmtHours(total) : '·'}
+        {markers}
+      </UnstyledButton>
+    );
+  }
+
+  return (
+    <Box style={{ position: 'relative' }}>
+      <input
+        {...common}
+        inputMode="decimal"
+        value={text}
+        onFocus={(e) => {
+          setFocused(true);
+          e.currentTarget.select();
+          handlers.onFocusCell?.(target);
+        }}
+        onBlur={() => {
+          setFocused(false);
+          setInvalid(false);
+        }}
+        onChange={(e) => {
+          setText(e.currentTarget.value);
+          const h = parseHours(e.currentTarget.value);
+          setInvalid(h === null);
+          if (h !== null) handlers.onTyped(projectId, taskId, date, h, isLeave);
+        }}
+        onDoubleClick={() => handlers.onOpen(target)}
+        aria-invalid={invalid}
+        className="num"
+        style={{
+          width: '100%',
+          height: 34,
+          textAlign: 'center',
+          border: `1px solid ${invalid ? 'var(--mantine-color-red-7)' : 'transparent'}`,
+          borderRadius: 6,
+          background: 'transparent',
+          font: 'inherit',
+          color: 'inherit',
+          outlineColor: 'var(--mantine-color-trax-6)',
+        }}
+      />
+      {markers}
+    </Box>
+  );
+}
+
+/** Arrow keys move, Enter opens C3, Ctrl+D copies the cell to the left (frontend-design §7.6). */
+export function gridKeyDown(e: KeyboardEvent<HTMLElement>, handlers: GridHandlers, copyLeft: (el: HTMLElement) => void) {
+  const el = e.target as HTMLElement;
+  const row = Number(el.dataset.row);
+  const col = Number(el.dataset.col);
+  if (!el.dataset.date || Number.isNaN(row)) return;
+  const move = (r: number, c: number) => {
+    const next = e.currentTarget.querySelector<HTMLElement>(`[data-row="${r}"][data-col="${c}"]`);
+    if (next) {
+      e.preventDefault();
+      next.focus();
+    }
+  };
+  if (e.key === 'ArrowRight' && (el as HTMLInputElement).selectionStart === (el as HTMLInputElement).value?.length) move(row, col + 1);
+  else if (e.key === 'ArrowLeft' && !(el as HTMLInputElement).selectionStart) move(row, col - 1);
+  else if (e.key === 'ArrowDown') move(row + 1, col);
+  else if (e.key === 'ArrowUp') move(row - 1, col);
+  else if (e.key === 'Enter') {
+    e.preventDefault();
+    handlers.onOpen({ projectId: Number(el.dataset.project), taskId: Number(el.dataset.task), date: el.dataset.date });
+  } else if (e.key.toLowerCase() === 'd' && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    copyLeft(el);
+  }
+}
+
+interface ProjectCardProps {
+  project: ProjectWeek;
+  days: string[];
+  rowOffset: number;
+  handlers: GridHandlers;
+  collapsible?: boolean;
+  defaultOpen?: boolean;
+  /** Fold Holiday/Vacation rows until they hold hours (C8). */
+  foldLeave?: boolean;
+  extra?: ReactNode;
+}
+
+/** A project group: header with status, due date and route; one row per task. */
+export function ProjectCard({ project, days, rowOffset, handlers, collapsible = true, defaultOpen = true, foldLeave = false, extra }: ProjectCardProps) {
+  const [open, setOpen] = useState(defaultOpen);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const editable = isEditable(project);
+  const today = todayIso();
+  const leaveHasHours = project.tasks.some((t) => t.isLeave && rowTotal(project.cells, t.taskId) > 0);
+  const visibleTasks = project.tasks.filter((t) => !foldLeave || !t.isLeave || leaveOpen || leaveHasHours);
+  const total = projectTotal(project.cells);
+
+  return (
+    <Card padding={0} id={`project-${project.projectId}`}>
+      <Group justify="space-between" px="md" py="sm" wrap="nowrap" style={{ borderBottom: open ? '1px solid var(--tt-border)' : undefined }}>
+        <Group gap="sm" wrap="wrap" style={{ minWidth: 0 }}>
+          {collapsible && (
+            <ActionIcon variant="subtle" color="gray" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={open ? 'Collapse project' : 'Expand project'}>
+              {open ? <IconChevronDown size={18} /> : <IconChevronRight size={18} />}
+            </ActionIcon>
+          )}
+          <Text fw={600}>
+            {project.customerName} · {project.projectName}
+          </Text>
+          <StatusBadge status={project.status} size="sm" />
+          {!editable && <IconLock size={16} color="var(--tt-muted)" aria-label="Locked" />}
+          <Text size="xs" c="dimmed">
+            {editable
+              ? `due ${fmtShort(project.dueDate)}${project.route.length ? ` · ${project.route.map((r) => r.name).join(' → ')}` : ' · no approver set'}`
+              : project.status.nextApprover
+                ? `with ${project.status.nextApprover}`
+                : ''}
+          </Text>
+          {!editable && (
+            <Anchor component={Link} to={`/time/${days[0]}/${project.projectId}`} size="xs">
+              View details
+            </Anchor>
+          )}
+        </Group>
+        <Text fw={700} className="num">
+          {fmtHours(total)}
+        </Text>
+      </Group>
+      <Collapse in={open}>
+        {project.status.status === 'rejected' && project.rejectComments && (
+          <Alert color="red" variant="light" radius={0} title="Sent back" py="xs">
+            {project.rejectComments} Fix the hours, then submit again.
+          </Alert>
+        )}
+        {extra}
+        <Table.ScrollContainer minWidth={760}>
+          <Table verticalSpacing={2} horizontalSpacing="xs" layout="fixed">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th w={220}>Task</Table.Th>
+                {days.map((d) => (
+                  <Table.Th key={d} ta="center" bg={d === today ? 'var(--mantine-color-trax-light)' : isWeekend(d) ? 'var(--mantine-color-default-hover)' : undefined}>
+                    <Text size="xs" fw={600} c={d === today ? 'trax.7' : undefined}>
+                      {fmtWeekday(d)} {fmtDom(d)}
+                    </Text>
+                  </Table.Th>
+                ))}
+                <Table.Th w={70} ta="right">
+                  Total
+                </Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {visibleTasks.map((t, i) => {
+                const rTotal = rowTotal(project.cells, t.taskId);
+                return (
+                  <Table.Tr key={t.taskId}>
+                    <Table.Td>
+                      <Text size="sm" c={t.isLeave && !rTotal ? 'dimmed' : undefined} truncate title={t.description ?? t.name}>
+                        {t.name}
+                      </Text>
+                    </Table.Td>
+                    {days.map((d, col) => (
+                      <Table.Td key={d} p={2} bg={d === today ? 'var(--mantine-color-trax-light)' : isWeekend(d) ? 'var(--mantine-color-default-hover)' : undefined}>
+                        <CellInput
+                          projectId={project.projectId}
+                          taskId={t.taskId}
+                          taskName={t.name}
+                          date={d}
+                          value={getCell(project.cells, t.taskId, d)}
+                          isLeave={t.isLeave}
+                          editable={editable}
+                          row={rowOffset + i}
+                          col={col}
+                          handlers={handlers}
+                        />
+                      </Table.Td>
+                    ))}
+                    <Table.Td ta="right">
+                      <Text size="sm" fw={600} className="num">
+                        {rTotal ? fmtHours(rTotal) : '–'}
+                      </Text>
+                    </Table.Td>
+                  </Table.Tr>
+                );
+              })}
+              {foldLeave && !leaveHasHours && (
+                <Table.Tr>
+                  <Table.Td colSpan={days.length + 2}>
+                    <Anchor component="button" size="sm" onClick={() => setLeaveOpen((o) => !o)}>
+                      {leaveOpen ? '▾' : '▸'} Holiday, Vacation
+                    </Anchor>
+                  </Table.Td>
+                </Table.Tr>
+              )}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
+      </Collapse>
+    </Card>
+  );
+}
+
+/** Footer: the real daily total across every project, and its billable / non-billable split. */
+export function DayTotalsCard({ projects, days, title = 'Day total', lockedRows }: { projects: ProjectWeek[]; days: string[]; title?: string; lockedRows?: ProjectWeek[] }) {
+  const totals = days.map((d) => projects.reduce((s, p) => s + dayTotal(p.cells, d), 0));
+  const billable = days.map((d) => projects.reduce((s, p) => s + p.cells.filter((c) => c.date === d).reduce((t, c) => t + c.billable, 0), 0));
+  const week = totals.reduce((s, v) => s + v, 0);
+  const weekBillable = billable.reduce((s, v) => s + v, 0);
+  return (
+    <Card padding={0}>
+      <Table.ScrollContainer minWidth={760}>
+        <Table verticalSpacing={6} horizontalSpacing="xs" layout="fixed">
+          <Table.Tbody>
+            {lockedRows?.map((p) => (
+              <Table.Tr key={p.projectId}>
+                <Table.Td w={220}>
+                  <Group gap={6} wrap="nowrap">
+                    <IconLock size={14} color="var(--tt-muted)" />
+                    <Text size="sm" c="dimmed" truncate>
+                      {p.customerName} ({p.status.status === 'notStarted' ? 'not picked' : 'not editable here'})
+                    </Text>
+                  </Group>
+                </Table.Td>
+                {days.map((d) => (
+                  <Table.Td key={d} ta="center">
+                    <Text size="sm" c="dimmed" className="num">
+                      {dayTotal(p.cells, d) ? fmtHours(dayTotal(p.cells, d)) : '·'}
+                    </Text>
+                  </Table.Td>
+                ))}
+                <Table.Td w={70} ta="right">
+                  <Text size="sm" c="dimmed" className="num">
+                    {fmtHours(projectTotal(p.cells))}
+                  </Text>
+                </Table.Td>
+              </Table.Tr>
+            ))}
+            <Table.Tr>
+              <Table.Td w={220}>
+                <Text fw={700} size="sm">
+                  {title}
+                </Text>
+              </Table.Td>
+              {totals.map((t, i) => (
+                <Table.Td key={days[i]} ta="center">
+                  <Tooltip label={t > 24 ? 'A day can have at most 24 h' : `${fmtHours(billable[i]!)} billable · ${fmtHours(t - billable[i]!)} non-billable`}>
+                    <Text fw={700} size="sm" className="num" c={t > 24 ? 'red.7' : undefined}>
+                      {t ? fmtHours(t) : '·'}
+                    </Text>
+                  </Tooltip>
+                </Table.Td>
+              ))}
+              <Table.Td w={70} ta="right">
+                <Text fw={700} size="sm" className="num">
+                  {fmtHours(week)}
+                </Text>
+              </Table.Td>
+            </Table.Tr>
+            <Table.Tr>
+              <Table.Td>
+                <Text size="xs" c="dimmed">
+                  billable / non-billable
+                </Text>
+              </Table.Td>
+              {totals.map((t, i) => (
+                <Table.Td key={days[i]} ta="center">
+                  <Text size="xs" c="dimmed" className="num">
+                    {t ? `${fmtHours(billable[i]!)}/${fmtHours(t - billable[i]!)}` : '·'}
+                  </Text>
+                </Table.Td>
+              ))}
+              <Table.Td ta="right">
+                <Text size="xs" c="dimmed" className="num">
+                  {fmtHours(weekBillable)}/{fmtHours(week - weekBillable)}
+                </Text>
+              </Table.Td>
+            </Table.Tr>
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+      <Group px="md" py={6} gap="lg" style={{ borderTop: '1px solid var(--tt-border)' }}>
+        <Text size="xs" c="dimmed">
+          ◥ has a description
+        </Text>
+        <Group gap={4}>
+          <Badge size="xs" circle color="orange" variant="filled">
+            {' '}
+          </Badge>
+          <Text size="xs" c="dimmed">
+            has non-billable hours
+          </Text>
+        </Group>
+        <Text size="xs" c="dimmed">
+          Enter opens a cell · arrows move · Ctrl+D copies the cell to the left
+        </Text>
+      </Group>
+    </Card>
+  );
+}

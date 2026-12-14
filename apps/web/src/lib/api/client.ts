@@ -1,0 +1,58 @@
+import type { ZodType } from 'zod';
+import { getToken, signOutLocally } from '../auth-token';
+
+export type ApiErrorKind = 'validation' | 'conflict' | 'forbidden' | 'notFound' | 'unauthorized' | 'offline' | 'server';
+
+/** RFC 9457 problem details from the API, as a typed error. */
+export class ApiError extends Error {
+  constructor(
+    readonly kind: ApiErrorKind,
+    readonly status: number,
+    message: string,
+    readonly fieldErrors: { path: string; message: string }[] = [],
+  ) {
+    super(message);
+  }
+}
+
+const kindOf = (status: number): ApiErrorKind =>
+  status === 400 ? 'validation'
+  : status === 401 ? 'unauthorized'
+  : status === 403 ? 'forbidden'
+  : status === 404 ? 'notFound'
+  : status === 409 ? 'conflict'
+  : 'server';
+
+interface RequestOptions<T> {
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  body?: unknown;
+  /** In development, responses are checked against the shared schema to catch drift early. */
+  schema?: ZodType<T>;
+}
+
+export async function api<T>(path: string, { method = 'GET', body, schema }: RequestOptions<T> = {}): Promise<T> {
+  const headers: Record<string, string> = { accept: 'application/json' };
+  const token = getToken();
+  if (token) headers.authorization = `Bearer ${token}`;
+  if (body !== undefined) headers['content-type'] = 'application/json';
+
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch {
+    throw new ApiError('offline', 0, "You're offline or the server can't be reached. Try again.");
+  }
+
+  if (res.status === 401 && token) signOutLocally('expired');
+  if (!res.ok) {
+    const problem = (await res.json().catch(() => ({}))) as { title?: string; errors?: { path: string; message: string }[] };
+    throw new ApiError(kindOf(res.status), res.status, problem.title ?? 'Something went wrong. Try again.', problem.errors);
+  }
+  if (res.status === 204) return undefined as T;
+  const data = (await res.json()) as T;
+  if (import.meta.env.DEV && schema) {
+    const parsed = schema.safeParse(data);
+    if (!parsed.success) console.warn(`API response for ${path} doesn't match the shared schema`, parsed.error.issues);
+  }
+  return data;
+}

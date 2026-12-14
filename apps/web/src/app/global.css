@@ -1,0 +1,37 @@
+:root {
+  --tt-page: #f4f6f8;
+  --tt-muted: #59616b;
+  --tt-border: #dee2e6;
+}
+
+[data-mantine-color-scheme='dark'] {
+  --tt-page: #16191d;
+  --tt-muted: #a3abb5;
+  --tt-border: #2e333a;
+}
+
+body {
+  background: var(--tt-page);
+}
+
+/* Hours and money line up in columns. */
+.num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+/* Inputs stay 16px on phones so iOS doesn't zoom. */
+@media (max-width: 48em) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
