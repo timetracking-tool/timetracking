@@ -36,7 +36,6 @@ export function ExpenseCategoriesPage() {
     <>
       <PageHeader
         title="Expense categories"
-        subtitle="What people pick on each expense line."
         actions={
           <Button leftSection={<IconPlus size={16} />} onClick={() => setEditing('new')}>
             Add category
@@ -123,7 +122,7 @@ function CategorySheet({ editing, onClose, onSaved }: { editing: ExpenseCategory
     <ResponsiveSheet opened={!!editing} onClose={onClose} title={existing ? 'Edit category' : 'New category'} size="md">
       <Stack>
         <TextInput label="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.currentTarget.value })} maxLength={50} data-autofocus />
-        <TextInput label="Group" description="Optional, groups the picker (e.g. Travel)." value={form.group ?? ''} onChange={(e) => setForm({ ...form, group: e.currentTarget.value || null })} maxLength={30} />
+        <TextInput label="Group" description="Optional, e.g. Travel" value={form.group ?? ''} onChange={(e) => setForm({ ...form, group: e.currentTarget.value || null })} maxLength={30} />
         <div>
           <Text size="sm" fw={500} mb={4}>
             Usually paid by

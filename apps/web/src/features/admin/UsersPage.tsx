@@ -33,7 +33,6 @@ export function UsersPage() {
     <>
       <PageHeader
         title="Users"
-        subtitle="Users are never deleted: their history points at them. Deactivate stops sign-in."
         actions={
           <Button component={Link} to="/admin/users/new" leftSection={<IconPlus size={16} />}>
             Add user
@@ -155,13 +154,13 @@ export function StatusSheet({ user, onClose }: { user: Pick<AdminUser, 'userId' 
         <Stack>
           {deactivating ? (
             <>
-              <Text size="sm">They can no longer sign in. Their timesheets and expenses are kept.</Text>
+              <Text size="sm">Sign-in is disabled. Timesheets and expenses are kept.</Text>
               {user.onRoutes > 0 && (
                 <Text size="sm" c="var(--tt-warning)">
-                  They approve on {user.onRoutes} project routes. Items routed to them will wait until you change those routes.
+                  Approver on {user.onRoutes} project routes. Items routed to this user stay pending until the routes are updated.
                 </Text>
               )}
-              <Textarea label="Reason" placeholder="For example: left the company" value={reason} onChange={(e) => setReason(e.currentTarget.value)} maxLength={500} />
+              <Textarea label="Reason" placeholder="e.g. Left the company" value={reason} onChange={(e) => setReason(e.currentTarget.value)} maxLength={500} />
             </>
           ) : (
             <Text size="sm">They can sign in again and log time on their assigned projects.</Text>

@@ -37,7 +37,6 @@ export function StatusBadge({ status, size = 'md' }: { status: StatusInfo | DocS
         leftSection={<s.Icon size={iconSize} stroke={2.2} aria-hidden />}
         tt="none"
         fw={600}
-        title={key === 'draft' ? 'Draft (classic Timetrax calls this "New")' : undefined}
       >
         {label}
       </Badge>

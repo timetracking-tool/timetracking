@@ -82,7 +82,7 @@ function ProjectScreen({ project }: { project?: ProjectDetail }) {
   if (!project) {
     return (
       <>
-        <PageHeader title="Add project" subtitle="Holiday and Vacation tasks are added for you." back="/admin/projects" />
+        <PageHeader title="Add project" subtitle="Note: Holiday and Vacation tasks are added automatically." back="/admin/projects" />
         <Overview />
       </>
     );
@@ -170,7 +170,7 @@ function Overview({ project }: { project?: ProjectDetail }) {
         setForm(formOf(p));
         notifications.show({ message: 'Saved.' });
       } else {
-        notifications.show({ color: 'green', message: `${p.name} created. Add tasks, people and approvers next.` });
+        notifications.show({ color: 'green', message: `${p.name} created.` });
         navigate(`/admin/projects/${p.projectId}/tasks`, { replace: true });
       }
     },
@@ -206,7 +206,7 @@ function Overview({ project }: { project?: ProjectDetail }) {
               <Stack gap="sm">
                 <Group grow>
                   <TextInput type="date" label="Start date" value={form.startDate} onChange={(e) => set('startDate', e.currentTarget.value)} />
-                  <TextInput type="date" label="End date" description="Leave empty if open-ended" value={form.endDate} onChange={(e) => set('endDate', e.currentTarget.value)} error={err('endDate')} />
+                  <TextInput type="date" label="End date" description="Optional" value={form.endDate} onChange={(e) => set('endDate', e.currentTarget.value)} error={err('endDate')} />
                 </Group>
                 <Select label="Project manager" placeholder="None" data={managers} value={form.managerId || null} onChange={(v) => set('managerId', v ?? '')} searchable clearable />
               </Stack>
@@ -216,10 +216,9 @@ function Overview({ project }: { project?: ProjectDetail }) {
                 Timesheet settings
               </Text>
               <Stack gap="sm">
-                <Switch label="Expenses allowed" description="People can file expense reports on this project." checked={form.expensesAllowed} onChange={(e) => set('expensesAllowed', e.currentTarget.checked)} />
+                <Switch label="Expenses allowed" checked={form.expensesAllowed} onChange={(e) => set('expensesAllowed', e.currentTarget.checked)} />
                 <Switch
                   label="Weekly status report required"
-                  description="Each person on the project writes a short update every week."
                   checked={form.statusReportRequired}
                   onChange={(e) => set('statusReportRequired', e.currentTarget.checked)}
                 />
@@ -252,13 +251,13 @@ function Checklist({ project }: { project?: ProjectDetail }) {
   const work = project?.tasks.filter((t) => !t.isLeave).length ?? 0;
   const team = project?.team.filter((a) => a.current).length ?? 0;
   const items = [
-    { done: !!project, label: 'Overview', text: project ? 'Saved' : 'Name and customer first', tab: '' },
-    { done: work > 0, label: 'Tasks', text: work ? plural(work, 'task') + ' + Holiday, Vacation' : 'Add at least one task to log time against', tab: 'tasks' },
-    { done: team > 0, label: 'Team', text: team ? plural(team, 'person', 'people') : "Nobody can log time until people are assigned", tab: 'team' },
+    { done: !!project, label: 'Overview', text: project ? 'Saved' : 'Name and customer required', tab: '' },
+    { done: work > 0, label: 'Tasks', text: work ? plural(work, 'task') + ' + Holiday, Vacation' : 'No tasks', tab: 'tasks' },
+    { done: team > 0, label: 'Team', text: team ? plural(team, 'person', 'people') : 'No one assigned', tab: 'team' },
     {
       done: !!project?.routes.timesheet.length,
       label: 'Approvals',
-      text: project?.routes.timesheet.length ? plural(project.routes.timesheet.length, 'approver') : 'Needed before anyone can submit',
+      text: project?.routes.timesheet.length ? plural(project.routes.timesheet.length, 'approver') : 'Required for submission',
       tab: 'approvals',
     },
   ];
@@ -336,7 +335,7 @@ function ArchiveCard({ project }: { project: ProjectDetail }) {
             Restore
           </Button>
         )}
-        <Tooltip label={`It has ${usedBy.join(', ')}. Archive it instead.`} disabled={project.canDelete} multiline w={240}>
+        <Tooltip label={`In use (${usedBy.join(', ')}). Archive instead.`} disabled={project.canDelete} multiline w={240}>
           <div>
             <Button variant="subtle" color="red" fullWidth disabled={!project.canDelete} onClick={() => setConfirm('delete')}>
               Delete…
@@ -398,7 +397,7 @@ function TasksTab({ project }: { project: ProjectDetail }) {
     <Stack>
       <Group justify="space-between">
         <Text size="sm" c="dimmed">
-          What people log time against, in this order. Holiday and Vacation are always last.
+          Note: Holiday and Vacation are always listed last.
         </Text>
         <Button leftSection={<IconPlus size={16} />} onClick={() => setEditing('new')}>
           Add task
@@ -499,7 +498,7 @@ function TaskSheet({ project, editing, onClose }: { project: ProjectDetail; edit
     <ResponsiveSheet opened={!!editing} onClose={onClose} title={existing ? 'Edit task' : 'Add task'} size="md">
       <Stack>
         <TextInput label="Name" value={name} onChange={(e) => setName(e.currentTarget.value)} maxLength={100} error={fieldError(save.error, 'name')} data-autofocus />
-        <Textarea label="Description" description="Shown as a hint when people log time." value={description} onChange={(e) => setDescription(e.currentTarget.value)} maxLength={1000} autosize minRows={2} />
+        <Textarea label="Description" description="Shown when logging time." value={description} onChange={(e) => setDescription(e.currentTarget.value)} maxLength={1000} autosize minRows={2} />
         {save.error && !fieldError(save.error, 'name') && (
           <Text size="sm" c="red">
             {errorText(save.error)}
@@ -532,7 +531,7 @@ function ApprovalsTab({ project }: { project: ProjectDetail }) {
     mutationFn: () => api(`/admin/projects/${project.projectId}/routes`, { method: 'PUT', body: routes, schema: projectDetail }),
     onSuccess: (p) => {
       apply(p);
-      notifications.show({ message: 'Approval routes saved. New submissions use them.' });
+      notifications.show({ message: 'Approval routes saved.' });
     },
   });
   const people = (users.data ?? []).filter((u) => u.active).map((u) => ({ value: u.userId, label: u.name }));
@@ -550,7 +549,7 @@ function ApprovalsTab({ project }: { project: ProjectDetail }) {
         people={people}
         names={names}
         onChange={(ids) => setRoutes((r) => ({ ...r, expense: ids }))}
-        note={!project.expensesAllowed ? 'Expenses are off for this project (Overview tab).' : undefined}
+        note={!project.expensesAllowed ? 'Expenses are disabled for this project.' : undefined}
         extra={
           <Button size="xs" variant="subtle" onClick={() => setRoutes((r) => ({ ...r, expense: [...r.timesheet] }))} disabled={!routes.timesheet.length}>
             Same as timesheet
@@ -611,7 +610,7 @@ function RouteCard({
       <Stack gap="xs">
         {!ids.length && (
           <Text size="sm" c="var(--tt-danger)">
-            No approvers: nobody can submit.
+            No approvers. Submission is blocked.
           </Text>
         )}
         {ids.map((id, i) => {

@@ -22,13 +22,13 @@ export function StatusListPage() {
 
   return (
     <>
-      <PageHeader title="Status reports" subtitle="A short weekly update for projects that ask for one." />
+      <PageHeader title="Status reports" />
       {query.isPending ? (
         <LoadingState />
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : query.data.length === 0 ? (
-        <EmptyState title="No status reports needed">None of your projects ask for a weekly status report.</EmptyState>
+        <EmptyState title="No status reports due" />
       ) : (
         <Stack gap="xs">
           {query.data.map((r) => (

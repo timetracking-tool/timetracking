@@ -12,6 +12,10 @@ import type { UserMaster } from '../../db/tables';
 import { MeService } from '../me/me.service';
 import { TimeService } from '../time/time.service';
 
+/** 2026-12-13 → Dec 13 */
+const shortDate = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
 /** B1 Home: this week, by project, and what needs attention (design §6.7). */
 @Injectable()
 export class HomeService {
@@ -50,14 +54,14 @@ export class HomeService {
     for (const item of history.filter((h) => h.status.status === 'rejected')) {
       attention.push({
         kind: 'rejected',
-        text: `Week ${isoWeekNumber(item.weekStart)} · ${item.customerName} was sent back: fix and resubmit`,
+        text: `Week ${isoWeekNumber(item.weekStart)} · ${item.customerName}: rejected`,
         link: `/time/${item.weekStart}?project=${item.projectId}`,
       });
     }
     for (const item of history.filter((h) => h.status.status === 'draft' && h.weekStart < weekStart)) {
       attention.push({
         kind: 'overdue',
-        text: `Week ${isoWeekNumber(item.weekStart)} · ${item.customerName} isn't submitted yet (due ${item.dueDate})`,
+        text: `Week ${isoWeekNumber(item.weekStart)} · ${item.customerName}: overdue, due ${shortDate(item.dueDate)}`,
         link: `/time/${item.weekStart}`,
       });
     }
@@ -66,7 +70,7 @@ export class HomeService {
       if (pending > 0) {
         attention.push({
           kind: 'approvals',
-          text: `${pending} ${pending === 1 ? 'item is' : 'items are'} waiting for your approval`,
+          text: `${pending} ${pending === 1 ? 'item' : 'items'} awaiting your approval`,
           link: '/approvals',
         });
       }
@@ -76,7 +80,7 @@ export class HomeService {
     for (const p of lastWeekView.projects.filter((x) => x.requiresStatusReport && !x.statusReportDone)) {
       attention.push({
         kind: 'statusReport',
-        text: `Last week's status report for ${p.customerName} is missing`,
+        text: `Status report missing: ${p.customerName}, last week`,
         link: `/status/${p.projectId}/${lastWeek}`,
       });
     }

@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Group, Select, Stack, Text, TextInput } from '@mantine/core';
+import { Alert, Button, Card, Group, Select, Stack, TextInput } from '@mantine/core';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { addDays, ExpenseReport, isValidWeekStart, todayIso, WeekView, weekStartOf } from '@timetrax/shared';
 import { useState } from 'react';
@@ -45,7 +45,7 @@ export function NewExpensePage() {
           ) : (
             <Select
               label="Project"
-              placeholder={projects.length ? 'Choose a project' : 'None of your projects allow expenses'}
+              placeholder={projects.length ? 'Choose a project' : 'No projects allow expenses'}
               data={projects.map((p) => ({ value: String(p.projectId), label: `${p.customerName} · ${p.projectName}` }))}
               value={projectId}
               onChange={setProjectId}
@@ -54,7 +54,7 @@ export function NewExpensePage() {
           )}
           <TextInput label="Description" placeholder="e.g. Site visit, Dec" value={description} onChange={(e) => setDescription(e.currentTarget.value)} maxLength={100} required />
           <Select
-            label="Currency of the receipts"
+            label="Receipt currency"
             data={(currencies.data ?? []).map((c) => ({ value: c.code, label: `${c.code} · ${c.description}` }))}
             value={currency}
             onChange={setCurrency}
@@ -63,9 +63,6 @@ export function NewExpensePage() {
           {create.error && !(create.error instanceof ApiError && create.error.kind === 'conflict') && (
             <Alert color="red">{create.error.message}</Alert>
           )}
-          <Text size="xs" c="dimmed">
-            You add lines on the next screen.
-          </Text>
           <Group justify="flex-end">
             <Button variant="default" onClick={() => navigate('/expenses')}>
               Cancel

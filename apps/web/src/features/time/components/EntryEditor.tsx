@@ -130,7 +130,7 @@ export function EntryEditor({ view, target, onApply, onClose }: Props) {
                   </Anchor>
                 ) : undefined
               }
-              placeholder="What was this time for?"
+              placeholder="Description"
               value={value.billableDescription}
               onChange={(e) => setValue((v) => ({ ...v, billableDescription: e.currentTarget.value }))}
               maxLength={DESCRIPTION_MAX}
@@ -175,13 +175,13 @@ export function EntryEditor({ view, target, onApply, onClose }: Props) {
             <Text fw={600}>Total {fmtHours(cellTotal(value))} h</Text>
             <Text size="sm" c={overLimit ? 'var(--tt-danger)' : 'dimmed'}>
               {overLimit
-                ? `${fmtDayLong(target.date)} totals ${fmtHours(dayTotal)} h. A day can have at most ${MAX_DAY_HOURS} h.`
+                ? `Day total ${fmtHours(dayTotal)} h exceeds the ${MAX_DAY_HOURS} h limit.`
                 : `Day total ${fmtHours(dayTotal)} h`}
             </Text>
           </Group>
 
           {!readOnly && (
-            <Checkbox.Group label="Copy hours and descriptions to" value={copyDays} onChange={setCopyDays}>
+            <Checkbox.Group label="Copy to" value={copyDays} onChange={setCopyDays}>
               <Group gap="xs" mt={6}>
                 {view.days
                   .filter((d) => d !== target.date)

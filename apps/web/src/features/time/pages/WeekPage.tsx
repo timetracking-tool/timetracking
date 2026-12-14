@@ -31,7 +31,7 @@ import { useIsDesktop, useIsPhone } from '@/lib/responsive';
 import { CellPanel } from '../components/CellPanel';
 import { DayList } from '../components/DayList';
 import { EntrySheet, EntryTarget } from '../components/EntryEditor';
-import { DayTotalsCard, GridHandlers, gridKeyDown, ProjectCard } from '../components/ProjectGrid';
+import { copyFromLeft, DayTotalsCard, GridHandlers, gridKeyDown, ProjectCard } from '../components/ProjectGrid';
 import { copyInto, dayTotals, isEditable, setCell, submittable, typedHoursPatch, weekTotals } from '../model/grid';
 import { fetchWeek, useWeekEditor, WeekEditor } from '../useWeekEditor';
 
@@ -109,18 +109,7 @@ function DesktopWeek({ view, editor, weekStart, setTarget, openCopy, goSubmit, s
     onOpen: setTarget,
     onFocusCell: setPanelCell,
   };
-  const copyLeft = (el: HTMLElement) => {
-    const projectId = Number(el.dataset.project);
-    const taskId = Number(el.dataset.task);
-    const date = el.dataset.date!;
-    const project = view.projects.find((p) => p.projectId === projectId);
-    const prev = view.days[view.days.indexOf(date) - 1];
-    if (!project || !prev) return;
-    const source = project.cells.find((c) => c.taskId === taskId && c.date === prev);
-    if (!source) return;
-    const { billable, nonBillable, billableDescription, nonBillableDescription } = source;
-    editor.setCell(projectId, taskId, date, { billable, nonBillable, billableDescription, nonBillableDescription });
-  };
+  const copyLeft = (el: HTMLElement) => copyFromLeft(view.projects, view.days, el, editor.setCell);
 
   let rowOffset = 0;
   const panelProjects = view.projects.filter((p) => p.projectId === panelCell?.projectId);
@@ -151,7 +140,7 @@ function DesktopWeek({ view, editor, weekStart, setTarget, openCopy, goSubmit, s
       </Group>
 
       {!view.projects.length ? (
-        <EmptyState title="You're not assigned to any projects this week.">Your admin adds you to projects.</EmptyState>
+        <EmptyState title="No projects assigned for this week." />
       ) : (
         <Grid gutter="md">
           <Grid.Col span={wide ? 9 : 12}>
@@ -232,7 +221,7 @@ function PhoneWeek({ view, editor, weekStart, setTarget, openCopy, goSubmit, sub
         </Text>
       </Group>
       {!view.projects.length ? (
-        <EmptyState title="You're not assigned to any projects this week.">Your admin adds you to projects.</EmptyState>
+        <EmptyState title="No projects assigned for this week." />
       ) : (
         <DayList projects={view.projects} date={day} weekStart={weekStart} onOpen={setTarget} />
       )}
@@ -242,7 +231,7 @@ function PhoneWeek({ view, editor, weekStart, setTarget, openCopy, goSubmit, sub
             Add time
           </Button>
           <Button variant="default" size="md" component={Link} to={`/time/${weekStart}/projects?day=${day}`}>
-            Several projects
+            Multiple projects
           </Button>
         </Group>
       )}
@@ -302,7 +291,7 @@ function CopyLastWeekSheet({ opened, onClose, view, editor }: { opened: boolean;
         editor.setProjectCells(id, (cells) => copyInto(cells, source.cells, (d) => addDays(d, 7)));
         copied++;
       }
-      notifications.show({ message: copied ? `Copied last week into ${copied} ${copied === 1 ? 'project' : 'projects'}.` : 'Last week has no hours on those projects.' });
+      notifications.show({ message: copied ? `Last week copied to ${copied} ${copied === 1 ? 'project' : 'projects'}.` : 'No hours last week for the selected projects.' });
       onClose();
     } finally {
       setBusy(false);
@@ -313,7 +302,7 @@ function CopyLastWeekSheet({ opened, onClose, view, editor }: { opened: boolean;
     <ResponsiveSheet opened={opened} onClose={onClose} title="Copy last week" size="md">
       <Stack>
         <Text size="sm" c="dimmed">
-          Hours and descriptions go into empty cells only. Nothing you've typed this week is overwritten.
+          Note: Only empty cells are filled. Existing entries are not changed.
         </Text>
         <Checkbox.Group value={picked} onChange={setPicked} label="Projects">
           <Stack gap="xs" mt="xs">
@@ -327,7 +316,7 @@ function CopyLastWeekSheet({ opened, onClose, view, editor }: { opened: boolean;
             Cancel
           </Button>
           <Button onClick={() => void copy()} loading={busy} disabled={!picked.length}>
-            Copy into {picked.length} {picked.length === 1 ? 'project' : 'projects'}
+            Copy
           </Button>
         </Group>
       </Stack>

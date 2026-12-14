@@ -12,7 +12,7 @@ import { fmtDayLong, fmtHours, fmtWeek, fmtWeekday, plural } from '@/lib/format'
 import { useIsDesktop, useIsPhone } from '@/lib/responsive';
 import { CellPanel } from '../components/CellPanel';
 import { EntrySheet, EntryTarget } from '../components/EntryEditor';
-import { DayTotalsCard, GridHandlers, gridKeyDown, ProjectCard } from '../components/ProjectGrid';
+import { copyFromLeft, DayTotalsCard, GridHandlers, gridKeyDown, ProjectCard } from '../components/ProjectGrid';
 import { cellTotal, dayTotals, getCell, isEditable, projectTotal, rowTotal, setCell, typedHoursPatch, weekTotals } from '../model/grid';
 import { useWeekEditor, WeekEditor } from '../useWeekEditor';
 import { applyEntry } from './WeekPage';
@@ -80,20 +80,14 @@ function DesktopEntry({ editor, picked, others, weekStart, setTarget, goSubmit, 
     onOpen: setTarget,
     onFocusCell: setPanelCell,
   };
-  const copyLeft = (el: HTMLElement) => {
-    const p = view.projects.find((x) => x.projectId === Number(el.dataset.project));
-    const prev = view.days[view.days.indexOf(el.dataset.date!) - 1];
-    if (!p || !prev) return;
-    const v = getCell(p.cells, Number(el.dataset.task), prev);
-    editor.setCell(p.projectId, Number(el.dataset.task), el.dataset.date!, v);
-  };
+  const copyLeft = (el: HTMLElement) => copyFromLeft(view.projects, view.days, el, editor.setCell);
   let offset = 0;
 
   return (
     <>
       <PageHeader
         title="Enter hours"
-        subtitle={`${fmtWeek(weekStart)} · step 2 of 2`}
+        subtitle={`${fmtWeek(weekStart)} · Step 2 of 2`}
         back={changeUrl}
         actions={
           <>
@@ -104,9 +98,6 @@ function DesktopEntry({ editor, picked, others, weekStart, setTarget, goSubmit, 
       />
       <Group gap="xs" mb="md">
         <WeekSwitcher weekStart={weekStart} to={weekUrl} />
-        <Text size="sm" c="dimmed" ml="sm">
-          Entering hours for
-        </Text>
         {picked.map((p) => (
           <Badge key={p.projectId} variant="light" tt="none">
             {p.customerName}
@@ -124,7 +115,7 @@ function DesktopEntry({ editor, picked, others, weekStart, setTarget, goSubmit, 
               offset += p.tasks.length;
               return <ProjectCard key={p.projectId} project={p} days={view.days} rowOffset={rowOffset} handlers={handlers} collapsible={false} foldLeave />;
             })}
-            <DayTotalsCard projects={view.projects} days={view.days} title="All projects" lockedRows={others} />
+            <DayTotalsCard projects={view.projects} days={view.days} lockedRows={others} />
           </Stack>
         </Grid.Col>
         <Grid.Col span={wide ? 3 : 12}>
@@ -168,7 +159,7 @@ function PhoneEntry({ editor, picked, weekStart, setTarget, goSubmit, changeUrl,
     <Box pb={90}>
       <PageHeader
         title="Enter hours"
-        subtitle={`${fmtWeek(weekStart)} · ${plural(picked.length, 'project')} · step 2/2`}
+        subtitle={`${fmtWeek(weekStart)} · Step 2 of 2`}
         back={changeUrl}
         actions={
           <Anchor component={Link} to={changeUrl} size="sm">
@@ -196,7 +187,7 @@ function PhoneEntry({ editor, picked, weekStart, setTarget, goSubmit, changeUrl,
       </Group>
       {(totals[day] ?? 0) > 24 && (
         <Text size="sm" c="var(--tt-danger)" mb="xs">
-          Over 24 h on {fmtWeekday(day)}. A day can have at most 24 h.
+          Exceeds the 24 h daily limit.
         </Text>
       )}
       <Stack gap="sm">
@@ -206,7 +197,7 @@ function PhoneEntry({ editor, picked, weekStart, setTarget, goSubmit, changeUrl,
       </Stack>
       <Group grow mt="md">
         <Button variant="default" onClick={() => setTarget({ date: day })}>
-          Holiday or vacation
+          Holiday / Vacation
         </Button>
         {copySource && (
           <Button variant="default" onClick={() => copyFrom(copySource)}>
@@ -244,7 +235,7 @@ function PhoneProjectCard({ project, day, editor, onOpen }: { project: ProjectWe
       </Text>
       {!editable && (
         <Text size="sm" c="dimmed">
-          Submitted in another window or already approved; it can't be changed here.
+          Locked: already submitted.
         </Text>
       )}
       {tasks.map((t) => {
@@ -257,7 +248,7 @@ function PhoneProjectCard({ project, day, editor, onOpen }: { project: ProjectWe
                 {t.name}
               </Text>
               <Text size="xs" c={desc ? 'dimmed' : 'anchor'} lineClamp={1}>
-                {desc || 'Description and non-billable'}
+                {desc || 'Add description'}
               </Text>
             </UnstyledButton>
             <NumberInput

@@ -40,7 +40,7 @@ export function MorePage() {
           </Card>
         ))}
         <Card padding={0}>
-          <NavLink component={Link} to="/profile" label="Profile and preferences" leftSection={<IconUser size={20} />} py="sm" />
+          <NavLink component={Link} to="/profile" label="Profile" leftSection={<IconUser size={20} />} py="sm" />
         </Card>
         <Button variant="default" leftSection={<IconLogout size={18} />} onClick={signOut}>
           Sign out

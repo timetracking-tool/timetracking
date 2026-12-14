@@ -18,9 +18,9 @@ function Message({ code, title, body }: { code: string; title: string; body: str
   );
 }
 
-export const NotFoundPage = () => <Message code="404" title="Page not found" body="The link may be old, or the item was deleted." />;
+export const NotFoundPage = () => <Message code="404" title="Page not found" body="The page does not exist or has been removed." />;
 
-export const ForbiddenPage = () => <Message code="403" title="You don't have access" body="This page is for admins. Ask an admin if you need it." />;
+export const ForbiddenPage = () => <Message code="403" title="Access denied" body="Admin access required." />;
 
 /** Router errorElement: render crashes as a page, not a blank screen. */
 export function RouteErrorPage() {

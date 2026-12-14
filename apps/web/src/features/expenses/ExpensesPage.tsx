@@ -55,9 +55,7 @@ export function ExpensesPage() {
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : !query.data.length ? (
-        <EmptyState title="No expense reports yet." action={newButton}>
-          Add one for this week.
-        </EmptyState>
+        <EmptyState title="No expense reports." action={newButton} />
       ) : phone ? (
         <Stack gap="sm">
           {query.data.map((r) => (

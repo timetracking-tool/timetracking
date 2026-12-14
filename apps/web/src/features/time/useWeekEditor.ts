@@ -41,7 +41,7 @@ export function useWeekEditor(weekStart: string) {
     if (!ids.length || !current) return;
     const over = overLimitDays(current.projects, current.days);
     if (over.length) {
-      setSaveState({ kind: 'error', message: 'a day has more than 24 h' });
+      setSaveState({ kind: 'error', message: 'day total exceeds 24 h' });
       return;
     }
     pending.current.clear();

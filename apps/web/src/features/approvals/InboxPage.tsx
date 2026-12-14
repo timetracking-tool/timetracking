@@ -34,7 +34,7 @@ export function InboxPage() {
 
   return (
     <>
-      <PageHeader title="Approvals" subtitle="Timesheets and expense reports routed to you." />
+      <PageHeader title="Approvals" />
       <Tabs value={tab} onChange={(v) => set('tab', v === 'pending' ? undefined : (v ?? undefined))} mb="md">
         <Tabs.List>
           <Tabs.Tab value="pending">Waiting for me</Tabs.Tab>
@@ -58,9 +58,7 @@ export function InboxPage() {
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : query.data.length === 0 ? (
-        <EmptyState title={tab === 'pending' ? 'Nothing waiting for you' : 'Nothing here yet'}>
-          {tab === 'pending' ? "You're all caught up." : 'Items you decide on show up here.'}
-        </EmptyState>
+        <EmptyState title={tab === 'pending' ? 'No pending approvals' : 'No items'} />
       ) : (
         <ItemList items={query.data} pending={tab === 'pending'} />
       )}

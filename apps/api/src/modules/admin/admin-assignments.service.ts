@@ -25,12 +25,12 @@ export class AdminAssignmentsService {
   async create(req: SaveAssignment): Promise<Assignment> {
     const user = await this.users.findById(req.resourceId);
     if (!user) throw new NotFoundException('User not found.');
-    if (user.usr_Status !== 'Active') throw new BadRequestException(`${user.usr_Name} is inactive. Reactivate them first.`);
+    if (user.usr_Status !== 'Active') throw new BadRequestException(`${user.usr_Name} is inactive. Reactivate the user first.`);
     const project = await this.projects.findProject(req.projectId);
     if (!project) throw new NotFoundException('Project not found.');
     if (project.proj_status !== 'Active') throw new BadRequestException(`${project.proj_name} is archived. Restore it first.`);
     const existing = await this.projects.findAssignments({ resourceId: req.resourceId, projectId: req.projectId });
-    if (existing.length) throw new ConflictException(`${user.usr_Name} is already on ${project.proj_name}. Change the dates instead.`);
+    if (existing.length) throw new ConflictException(`${user.usr_Name} is already on ${project.proj_name}. Edit the existing dates instead.`);
 
     // Rates and currencies aren't edited here yet; NOT NULL rates start at 0.
     await this.projects.insertAssignment({

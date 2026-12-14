@@ -260,7 +260,7 @@ function Editor({ report }: { report: ExpenseReport }) {
                 </Text>
                 {report.externalLink && (
                   <Anchor href={report.externalLink} target="_blank" size="sm">
-                    Receipts link (from the classic app)
+                    Receipts link
                   </Anchor>
                 )}
               </Stack>
@@ -308,7 +308,7 @@ function Editor({ report }: { report: ExpenseReport }) {
                 Receipts
               </Text>
               <Text size="sm" c="dimmed">
-                Photo and PDF receipts per line arrive with secure file storage (NF-14).
+                Note: Receipt uploads are not yet available.
               </Text>
             </Card>
             {report.timeline.length > 0 && (

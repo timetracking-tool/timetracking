@@ -21,7 +21,7 @@ export function RejectSheet({ opened, onClose, onReject, loading, who }: Props) 
   const valid = reason.trim().length > 0;
 
   return (
-    <ResponsiveSheet opened={opened} onClose={onClose} title={`Send back to ${who}`} size="md">
+    <ResponsiveSheet opened={opened} onClose={onClose} title={`Reject: ${who}`} size="md">
       <Stack>
         <Group gap="xs">
           {PRESETS.map((p) => (
@@ -32,7 +32,6 @@ export function RejectSheet({ opened, onClose, onReject, loading, who }: Props) 
         </Group>
         <Textarea
           label="Reason"
-          description="They see this on their home page and on the timesheet or report."
           value={reason}
           onChange={(e) => setReason(e.currentTarget.value)}
           maxLength={1000}

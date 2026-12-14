@@ -22,7 +22,7 @@ export class AuthGuard implements CanActivate {
     const token = req.headers.authorization?.replace(/^Bearer\s+/i, '') ?? '';
     const userId = readDevToken(token);
     const user = userId ? await this.users.findById(userId) : undefined;
-    if (!user) throw new UnauthorizedException('Sign in to carry on.');
+    if (!user) throw new UnauthorizedException('Sign in to continue.');
     if (user.usr_Status !== 'Active') throw new UnauthorizedException('Your Timetrax access has ended.');
 
     req.user = user;
@@ -30,7 +30,7 @@ export class AuthGuard implements CanActivate {
 
     const required = this.reflector.getAllAndOverride<Capability>(REQUIRED_CAPABILITY, targets);
     if (required && !req.capabilities.includes(required)) {
-      throw new ForbiddenException('You don’t have access to this.');
+      throw new ForbiddenException('Access denied.');
     }
     return true;
   }

@@ -170,7 +170,7 @@ export class ApprovalsService {
       await this.workflow.log('T', id, h.tsh_ApprovingRouteID, h.tsh_Status, next.code, user.usr_ID);
       return {
         status: this.workflow.statusInfo(updated.tsh_Status, route, updated.tsh_NextApproval, updated.tsh_Paid, names),
-        message: next.next ? `Approved. Sent on to ${names.get(next.next) ?? next.next}.` : 'Approved.',
+        message: next.next ? `Approved. Forwarded to ${names.get(next.next) ?? next.next}.` : 'Approved.',
       };
     }
     const h = await this.decidableExpense(user, id);
@@ -187,7 +187,7 @@ export class ApprovalsService {
     await this.workflow.log('E', id, h.exh_RouteID, h.exh_Status, next.code, user.usr_ID);
     return {
       status: this.workflow.statusInfo(updated.exh_Status, route, updated.exh_NextApproval, updated.exh_paid, names),
-      message: next.next ? `Approved. Sent on to ${names.get(next.next) ?? next.next}.` : 'Approved.',
+      message: next.next ? `Approved. Forwarded to ${names.get(next.next) ?? next.next}.` : 'Approved.',
     };
   }
 
@@ -203,7 +203,7 @@ export class ApprovalsService {
         tsh_RejectComments: reason,
       });
       await this.workflow.log('T', id, h.tsh_ApprovingRouteID, h.tsh_Status, StatusCode.Rejected, user.usr_ID);
-      return { status: this.workflow.statusInfo(updated.tsh_Status, tsRoute(h), null, updated.tsh_Paid, names), message: 'Sent back with your reason.' };
+      return { status: this.workflow.statusInfo(updated.tsh_Status, tsRoute(h), null, updated.tsh_Paid, names), message: 'Rejected.' };
     }
     const h = await this.decidableExpense(user, id);
     const updated = await this.expenses.updateHeader(id, {
@@ -214,14 +214,14 @@ export class ApprovalsService {
       exh_RejectComments: reason,
     });
     await this.workflow.log('E', id, h.exh_RouteID, h.exh_Status, StatusCode.Rejected, user.usr_ID);
-    return { status: this.workflow.statusInfo(updated.exh_Status, expenseRoute(h), null, updated.exh_paid, names), message: 'Sent back with your reason.' };
+    return { status: this.workflow.statusInfo(updated.exh_Status, expenseRoute(h), null, updated.exh_paid, names), message: 'Rejected.' };
   }
 
   private async decidableTimesheet(user: UserMaster, id: number) {
     const h = await this.timesheets.findHeaderById(id);
     if (!h) throw new NotFoundException('Timesheet not found.');
     if (!pending(h.tsh_Status)) throw new ConflictException('This timesheet is no longer waiting for approval.');
-    if (h.tsh_NextApproval?.trim() !== user.usr_ID) throw new ForbiddenException('It isn’t waiting for you.');
+    if (h.tsh_NextApproval?.trim() !== user.usr_ID) throw new ForbiddenException('This item is not assigned to you.');
     return h;
   }
 
@@ -229,14 +229,14 @@ export class ApprovalsService {
     const h = await this.expenses.findHeaderById(id);
     if (!h) throw new NotFoundException('Expense report not found.');
     if (!pending(h.exh_Status)) throw new ConflictException('This report is no longer waiting for approval.');
-    if (h.exh_NextApproval?.trim() !== user.usr_ID) throw new ForbiddenException('It isn’t waiting for you.');
+    if (h.exh_NextApproval?.trim() !== user.usr_ID) throw new ForbiddenException('This item is not assigned to you.');
     return h;
   }
 
   private async assertCanView(user: UserMaster, route: string[], id: number, kind: 'T' | 'E') {
     if (user.usr_Type === 'Administrator' || route.includes(user.usr_ID)) return;
     const logs = await this.routeLog.findForDocument(id, kind);
-    if (!logs.some((l) => l.rtl_ApproverId === user.usr_ID)) throw new ForbiddenException('You’re not an approver of this document.');
+    if (!logs.some((l) => l.rtl_ApproverId === user.usr_ID)) throw new ForbiddenException('You are not an approver of this document.');
   }
 
   async timesheetItem(h: TimeSheetHeader, names: Map<string, string>): Promise<ApprovalItem> {

@@ -49,8 +49,13 @@ function CellInput(props: {
   const [focused, setFocused] = useState(false);
   const [invalid, setInvalid] = useState(false);
 
+  // Follow outside changes (Ctrl+D, side panel) even while focused, but keep what is being typed ("1." while total is 1).
   useEffect(() => {
-    if (!focused) setText(total ? String(total) : '');
+    setText((t) => {
+      const typed = parseHours(t);
+      if (focused && (typed === null || typed === total)) return t;
+      return total ? String(total) : '';
+    });
   }, [total, focused]);
 
   const described = hasDescription(value);
@@ -134,27 +139,52 @@ function CellInput(props: {
   );
 }
 
+/** Ctrl+D: copy hours and descriptions from the previous day of the same task. An empty source clears the cell. */
+export function copyFromLeft(projects: ProjectWeek[], days: string[], el: HTMLElement, setCell: (projectId: number, taskId: number, date: string, patch: Partial<CellValue>) => void) {
+  const project = projects.find((p) => p.projectId === Number(el.dataset.project));
+  const date = el.dataset.date!;
+  const prev = days[days.indexOf(date) - 1];
+  if (!project || !prev || !isEditable(project)) return;
+  const taskId = Number(el.dataset.task);
+  setCell(project.projectId, taskId, date, getCell(project.cells, taskId, prev));
+}
+
 /** Arrow keys move, Enter opens C3, Ctrl+D copies the cell to the left (frontend-design §7.6). */
 export function gridKeyDown(e: KeyboardEvent<HTMLElement>, handlers: GridHandlers, copyLeft: (el: HTMLElement) => void) {
   const el = e.target as HTMLElement;
   const row = Number(el.dataset.row);
   const col = Number(el.dataset.col);
   if (!el.dataset.date || Number.isNaN(row)) return;
-  const move = (r: number, c: number) => {
-    const next = e.currentTarget.querySelector<HTMLElement>(`[data-row="${r}"][data-col="${c}"]`);
-    if (next) {
-      e.preventDefault();
+  const focus = (next: HTMLElement | undefined) => {
+    if (!next) return;
+    e.preventDefault();
+    next.focus();
+  };
+  // Nearest visible row up or down: folded leave rows and collapsed projects leave gaps.
+  const vertical = (dir: 1 | -1) => {
+    const column = [...e.currentTarget.querySelectorAll<HTMLElement>(`[data-col="${col}"]`)];
+    const rows = column.filter((c) => (Number(c.dataset.row) - row) * dir > 0);
+    rows.sort((a, b) => (Number(a.dataset.row) - Number(b.dataset.row)) * dir);
+    // Hidden cells refuse focus; take the first one that accepts it.
+    for (const next of rows) {
       next.focus();
+      if (document.activeElement === next) {
+        e.preventDefault();
+        return;
+      }
     }
   };
-  if (e.key === 'ArrowRight' && (el as HTMLInputElement).selectionStart === (el as HTMLInputElement).value?.length) move(row, col + 1);
-  else if (e.key === 'ArrowLeft' && !(el as HTMLInputElement).selectionStart) move(row, col - 1);
-  else if (e.key === 'ArrowDown') move(row + 1, col);
-  else if (e.key === 'ArrowUp') move(row - 1, col);
+  const input = el as HTMLInputElement;
+  if (e.key === 'ArrowRight' && (input.selectionStart == null || input.selectionStart === input.value.length)) {
+    focus(e.currentTarget.querySelector<HTMLElement>(`[data-row="${row}"][data-col="${col + 1}"]`) ?? undefined);
+  } else if (e.key === 'ArrowLeft' && !input.selectionStart) {
+    focus(e.currentTarget.querySelector<HTMLElement>(`[data-row="${row}"][data-col="${col - 1}"]`) ?? undefined);
+  } else if (e.key === 'ArrowDown') vertical(1);
+  else if (e.key === 'ArrowUp') vertical(-1);
   else if (e.key === 'Enter') {
     e.preventDefault();
     handlers.onOpen({ projectId: Number(el.dataset.project), taskId: Number(el.dataset.task), date: el.dataset.date });
-  } else if (e.key.toLowerCase() === 'd' && (e.ctrlKey || e.metaKey)) {
+  } else if (e.key.toLowerCase() === 'd' && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
     e.preventDefault();
     copyLeft(el);
   }
@@ -215,8 +245,8 @@ export function ProjectCard({ project, days, rowOffset, handlers, collapsible = 
       </Group>
       <Collapse in={open}>
         {project.status.status === 'rejected' && project.rejectComments && (
-          <Alert color="red" variant="light" radius={0} title="Sent back" py="xs">
-            {project.rejectComments} Fix the hours, then submit again.
+          <Alert color="red" variant="light" radius={0} title="Rejected" py="xs">
+            {project.rejectComments}
           </Alert>
         )}
         {extra}
@@ -305,7 +335,7 @@ export function DayTotalsCard({ projects, days, title = 'Day total', lockedRows 
                   <Group gap={6} wrap="nowrap">
                     <IconLock size={14} color="var(--tt-muted)" />
                     <Text size="sm" c="dimmed" truncate>
-                      {p.customerName} ({p.status.status === 'notStarted' ? 'not picked' : 'not editable here'})
+                      {p.customerName} ({p.status.status === 'notStarted' ? 'not selected' : 'locked'})
                     </Text>
                   </Group>
                 </Table.Td>
@@ -368,18 +398,18 @@ export function DayTotalsCard({ projects, days, title = 'Day total', lockedRows 
       </Table.ScrollContainer>
       <Group px="md" py={6} gap="lg" style={{ borderTop: '1px solid var(--tt-border)' }}>
         <Text size="xs" c="dimmed">
-          ◥ has a description
+          ◥ Description
         </Text>
         <Group gap={4}>
           <Badge size="xs" circle color="orange" variant="filled">
             {' '}
           </Badge>
           <Text size="xs" c="dimmed">
-            has non-billable hours
+            Non-billable
           </Text>
         </Group>
         <Text size="xs" c="dimmed">
-          Enter opens a cell · arrows move · Ctrl+D copies the cell to the left
+          Enter: open · Arrows: move · Ctrl+D: copy from left
         </Text>
       </Group>
     </Card>

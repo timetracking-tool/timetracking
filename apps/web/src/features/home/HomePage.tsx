@@ -73,7 +73,7 @@ export function HomePage() {
           Log time for today
         </Button>
         <Button component={Link} to={`/time/${home.weekStart}/projects`} variant="default" leftSection={<IconListCheck size={18} />}>
-          Fill several projects
+          Multiple projects
         </Button>
       </SimpleGrid>
     </Card>
@@ -82,11 +82,11 @@ export function HomePage() {
   const attention = (
     <Card h="100%">
       <Text size="xs" fw={700} c="dimmed" tt="uppercase" mb="sm">
-        Needs your attention
+        Needs attention
       </Text>
       {!home.attention.length ? (
         <Text size="sm" c="dimmed">
-          All clear.
+          Nothing pending.
         </Text>
       ) : (
         <Stack gap={4}>
@@ -130,7 +130,7 @@ export function HomePage() {
         {!home.projects.length ? (
           <Card>
             <Text size="sm" c="dimmed">
-              You're not assigned to any projects yet. Your admin adds you to projects.
+              No projects assigned.
             </Text>
           </Card>
         ) : (

@@ -24,7 +24,7 @@ export function CellPanel({ projects, days, target, onSelect, onChange }: Props)
         <CellEditor key={`${project.projectId}:${task.taskId}:${target.date}`} project={project} taskId={task.taskId} date={target.date} onChange={onChange} />
       ) : (
         <Text size="sm" c="dimmed">
-          Click a time in the grid to add or read its description here.
+          Select a cell to view or edit its description.
         </Text>
       )}
       {project && (
@@ -61,7 +61,7 @@ function CellEditor({ project, taskId, date, onChange }: { project: ProjectWeek;
 
       {task.isLeave ? (
         <Text size="sm" c="dimmed">
-          Holiday and vacation hours don't need a description.
+          No description required for leave.
         </Text>
       ) : !editable ? (
         <>
@@ -78,7 +78,7 @@ function CellEditor({ project, taskId, date, onChange }: { project: ProjectWeek;
         <>
           <Textarea
             label="Description"
-            placeholder="What did you work on?"
+            placeholder="Description"
             value={cell.billableDescription}
             onChange={(e) => set({ billableDescription: e.currentTarget.value })}
             maxLength={DESCRIPTION_MAX}
@@ -106,7 +106,7 @@ function CellEditor({ project, taskId, date, onChange }: { project: ProjectWeek;
                 w={140}
               />
               <Textarea
-                placeholder="What was the non-billable time for?"
+                placeholder="Non-billable description"
                 value={cell.nonBillableDescription}
                 onChange={(e) => set({ nonBillableDescription: e.currentTarget.value })}
                 maxLength={DESCRIPTION_MAX}
@@ -141,7 +141,7 @@ function WeekDescriptions({ project, days, selected, onSelect }: { project: Proj
       </Text>
       {!entries.length && (
         <Text size="sm" c="dimmed">
-          No hours yet.
+          No hours.
         </Text>
       )}
       <Stack gap={8}>

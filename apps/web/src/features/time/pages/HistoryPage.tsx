@@ -57,7 +57,7 @@ export function HistoryPage() {
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : !query.data.length ? (
-        <EmptyState title="No timesheets here.">Weeks you save or submit show up in this list.</EmptyState>
+        <EmptyState title="No timesheets.">Weeks you save or submit show up in this list.</EmptyState>
       ) : phone ? (
         <Stack gap="sm">
           {query.data.map((t) => (

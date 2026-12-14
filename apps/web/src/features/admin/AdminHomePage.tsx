@@ -17,10 +17,10 @@ export function AdminHomePage() {
 
   return (
     <>
-      <PageHeader title="Admin" subtitle="What needs attention across Timetrax." />
+      <PageHeader title="Admin" />
       <Stack maw={760}>
         <TodoGroup title="Fix now" items={todos.filter((t) => t.group === 'fixNow')} empty="Nothing needs fixing." />
-        <TodoGroup title="Coming up" items={todos.filter((t) => t.group === 'comingUp')} empty="Nothing coming up in the next two weeks." />
+        <TodoGroup title="Coming up" items={todos.filter((t) => t.group === 'comingUp')} empty="Nothing due in the next two weeks." />
       </Stack>
     </>
   );

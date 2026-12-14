@@ -40,7 +40,7 @@ export function AssignmentsTable({ rows, mode, owner, options, disabled }: Props
     mutationFn: (a: Assignment) => api(keyOf(a), { method: 'PUT', body: { from: a.from, to: todayIso() }, schema: assignment }),
     onSuccess: (a) => {
       void refresh();
-      notifications.show({ message: `${a.resourceName} ends on ${a.projectName} today.` });
+      notifications.show({ message: `Assignment ended: ${a.resourceName}, ${a.projectName}.` });
     },
     onError: (e) => notifications.show({ color: 'red', message: errorText(e) }),
   });
@@ -71,7 +71,7 @@ export function AssignmentsTable({ rows, mode, owner, options, disabled }: Props
       <Menu.Dropdown>
         <Menu.Item onClick={() => setEditing(a)}>Change dates</Menu.Item>
         {a.current && <Menu.Item onClick={() => end.mutate(a)}>End today</Menu.Item>}
-        <Menu.Item color="red" disabled={a.hasTime} onClick={() => remove.mutate(a)} title={a.hasTime ? 'Has timesheets or expenses; end it instead' : undefined}>
+        <Menu.Item color="red" disabled={a.hasTime} onClick={() => remove.mutate(a)} title={a.hasTime ? 'Has time or expenses. End the assignment instead.' : undefined}>
           Remove
         </Menu.Item>
       </Menu.Dropdown>
@@ -80,10 +80,7 @@ export function AssignmentsTable({ rows, mode, owner, options, disabled }: Props
 
   return (
     <Stack>
-      <Group justify="space-between">
-        <Text size="sm" c="dimmed">
-          {mode === 'user' ? 'Projects this person can log time on.' : 'People who can log time on this project.'}
-        </Text>
+      <Group justify="flex-end">
         <Tooltip label={disabled} disabled={!disabled}>
           <Button leftSection={<IconPlus size={16} />} onClick={() => setEditing('new')} disabled={!!disabled || !options.length}>
             {mode === 'user' ? 'Assign to project' : 'Add person'}
@@ -93,7 +90,7 @@ export function AssignmentsTable({ rows, mode, owner, options, disabled }: Props
       {!rows.length ? (
         <Card>
           <Text size="sm" c="dimmed">
-            {mode === 'user' ? "Not on any project yet, so they can't log time." : 'Nobody is on this project yet.'}
+            {mode === 'user' ? 'No projects assigned.' : 'No one assigned.'}
           </Text>
         </Card>
       ) : phone ? (
@@ -202,7 +199,7 @@ function AssignmentSheet({
         {!existing && <Select label={label} placeholder={`Choose a ${label.toLowerCase()}`} data={options} value={other} onChange={setOther} searchable data-autofocus />}
         <Group grow>
           <TextInput type="date" label="From" value={from} onChange={(e) => setFrom(e.currentTarget.value)} />
-          <TextInput type="date" label="To" description="Leave empty for no end" value={to} onChange={(e) => setTo(e.currentTarget.value)} error={fieldError(save.error, 'to')} />
+          <TextInput type="date" label="To" description="Optional" value={to} onChange={(e) => setTo(e.currentTarget.value)} error={fieldError(save.error, 'to')} />
         </Group>
         {save.error && !fieldError(save.error, 'to') && (
           <Text size="sm" c="red">

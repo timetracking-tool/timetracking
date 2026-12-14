@@ -126,11 +126,11 @@ export class ExpensesService {
     const days = new Set(weekDays(isoOf(h.exh_FromDate)));
     const categories = new Map((await this.reference.findCategories()).map((c) => [c.ctg_id, c]));
     req.lines.forEach((l, i) => {
-      if (!days.has(l.date)) throw new BadRequestException({ title: 'Line dates must be in the report’s week.', errors: [{ path: `lines.${i}.date`, message: 'Pick a day in this week.' }] });
+      if (!days.has(l.date)) throw new BadRequestException({ title: 'Line dates must be in the report’s week.', errors: [{ path: `lines.${i}.date`, message: 'Select a day in this week.' }] });
       const category = categories.get(l.categoryId);
       if (!category) throw new BadRequestException({ title: 'Unknown category.', errors: [{ path: `lines.${i}.categoryId`, message: 'Choose a category.' }] });
       if (category.ctg_name === 'Other' && !l.description.trim()) {
-        throw new BadRequestException({ title: 'Describe "Other" expenses.', errors: [{ path: `lines.${i}.description`, message: 'Say what this was for.' }] });
+        throw new BadRequestException({ title: 'Describe "Other" expenses.', errors: [{ path: `lines.${i}.description`, message: 'Description required.' }] });
       }
     });
 

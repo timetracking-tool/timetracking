@@ -11,7 +11,7 @@ interface Props {
 }
 
 /** Sticky bar for editor forms: shown while there are unsaved changes. */
-export function SaveBar({ visible, onSave, onDiscard, saving, saveLabel = 'Save', message = 'You have unsaved changes', disabled }: Props) {
+export function SaveBar({ visible, onSave, onDiscard, saving, saveLabel = 'Save', message = 'Unsaved changes', disabled }: Props) {
   if (!visible) return null;
   return (
     <Paper

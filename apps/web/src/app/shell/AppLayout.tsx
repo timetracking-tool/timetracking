@@ -77,7 +77,7 @@ export function AppLayout() {
               </Menu.Target>
               <Menu.Dropdown>
                 <Menu.Item component={Link} to="/profile" leftSection={<IconUser size={16} />}>
-                  Profile and settings
+                  Profile
                 </Menu.Item>
                 <Menu.Divider />
                 <Menu.Item leftSection={<IconLogout size={16} />} onClick={signOut}>

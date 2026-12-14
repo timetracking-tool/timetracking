@@ -10,7 +10,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { WeekSwitcher } from '@/components/WeekSwitcher';
 import { api } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
-import { fmtHours, fmtShort, fmtWeek, plural } from '@/lib/format';
+import { fmtHours, fmtShort, fmtWeek } from '@/lib/format';
 import { useIsPhone } from '@/lib/responsive';
 import { useMe } from '@/lib/session';
 import { isEditable, projectTotal } from '../model/grid';
@@ -28,10 +28,10 @@ const loadPicks = (userId: string): number[] => {
 
 /** Why a project was ticked for the person, shown under its name. */
 function hint(p: ProjectWeek, lastPicks: number[], weekStart: string): string {
-  if (p.status.status === 'rejected') return 'Sent back: needs a fix';
+  if (p.status.status === 'rejected') return 'Rejected';
   if (projectTotal(p.cells) > 0) return `${fmtHours(projectTotal(p.cells))} h this week`;
   if (p.lastWeekHours > 0) return `${fmtHours(p.lastWeekHours)} h last week`;
-  if (lastPicks.includes(p.projectId)) return 'Picked last time';
+  if (lastPicks.includes(p.projectId)) return 'Selected last time';
   if (p.assignmentEnds && p.assignmentEnds <= addDays(weekStart, 13)) return `Ends ${fmtShort(p.assignmentEnds)}`;
   return '';
 }
@@ -71,12 +71,12 @@ function Chooser({ view }: { view: WeekView }) {
 
   const header = (
     <>
-      <PageHeader title="Choose projects" subtitle={`${fmtWeek(view.weekStart)} · step 1 of 2`} actions={!phone && <TimeSwitch value="week" />} />
+      <PageHeader title="Choose projects" subtitle={`${fmtWeek(view.weekStart)} · Step 1 of 2`} actions={!phone && <TimeSwitch value="week" />} />
       <Group justify="space-between" mt={-8}>
         <WeekSwitcher weekStart={view.weekStart} to={(w) => `/time/${w}/projects`} />
         {!phone && (
           <Anchor component={Link} to={`/time/${view.weekStart}`} size="sm">
-            All projects in one grid
+            All projects
           </Anchor>
         )}
       </Group>
@@ -87,7 +87,7 @@ function Chooser({ view }: { view: WeekView }) {
     return (
       <Stack>
         {header}
-        <EmptyState title="You're not assigned to any projects this week.">Your admin adds you to projects.</EmptyState>
+        <EmptyState title="No projects assigned for this week." />
       </Stack>
     );
   }
@@ -96,15 +96,13 @@ function Chooser({ view }: { view: WeekView }) {
       <Stack>
         {header}
         <EmptyState
-          title="Everything for this week is submitted."
+          title="All timesheets for this week are submitted."
           action={
             <Button variant="default" component={Link} to={`/time/${view.weekStart}`}>
-              View the week
+              View week
             </Button>
           }
-        >
-          Pick another week to enter hours.
-        </EmptyState>
+        />
       </Stack>
     );
   }
@@ -119,19 +117,16 @@ function Chooser({ view }: { view: WeekView }) {
   };
   const button = (
     <Button onClick={go} disabled={!picked.length} size={phone ? 'md' : 'sm'} fullWidth={phone}>
-      {picked.length ? `Enter hours for ${plural(picked.length, 'project')}` : 'Tick at least one project'}
+      Next
     </Button>
   );
 
   return (
     <Stack pb={phone ? 90 : 0}>
       {header}
-      <Text size="sm" c="dimmed">
-        Tick every project you worked on this week. You enter their hours together on the next screen.
-      </Text>
       <Group justify="space-between">
         {(tickable.length > 6 || !phone) && (
-          <TextInput leftSection={<IconSearch size={16} />} placeholder="Find a project or customer" value={search} onChange={(e) => setSearch(e.currentTarget.value)} w={phone ? '100%' : 320} />
+          <TextInput leftSection={<IconSearch size={16} />} placeholder="Search projects" value={search} onChange={(e) => setSearch(e.currentTarget.value)} w={phone ? '100%' : 320} />
         )}
         <Group gap="xs">
           <Anchor component="button" size="sm" onClick={() => setPicked(tickable.map((p) => String(p.projectId)))}>
@@ -147,7 +142,7 @@ function Chooser({ view }: { view: WeekView }) {
         {phone ? (
           <Card padding="xs">
             <Text size="xs" fw={700} c="dimmed" tt="uppercase" px="xs" py={4}>
-              Your active projects · {tickable.length}
+              Projects · {tickable.length}
             </Text>
             {shown.map((p) => (
               <Checkbox
@@ -165,12 +160,12 @@ function Chooser({ view }: { view: WeekView }) {
             <Table verticalSpacing="sm" highlightOnHover>
               <Table.Thead>
                 <Table.Tr>
-                  <Table.Th w={60}>Pick</Table.Th>
+                  <Table.Th w={60}>Select</Table.Th>
                   <Table.Th>Project</Table.Th>
                   <Table.Th>This week</Table.Th>
                   <Table.Th ta="right">Last week</Table.Th>
                   <Table.Th>Tasks</Table.Th>
-                  <Table.Th>Goes to</Table.Th>
+                  <Table.Th>Approvers</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
@@ -228,9 +223,6 @@ function Chooser({ view }: { view: WeekView }) {
           ))}
         </Card>
       )}
-      <Text size="xs" c="dimmed">
-        Ticked for you: hours this week or last week, weeks sent back, or picked last time.
-      </Text>
 
       {phone ? (
         <Paper withBorder radius={0} p="md" pos="fixed" left={0} right={0} bottom="calc(64px + env(safe-area-inset-bottom))" style={{ zIndex: 100 }}>
@@ -242,7 +234,7 @@ function Chooser({ view }: { view: WeekView }) {
       ) : (
         <Group justify="space-between">
           <Text size="sm" c="dimmed">
-            {picked.length} of {tickable.length} projects selected
+            {picked.length} of {tickable.length} selected
           </Text>
           <Group>
             {button}

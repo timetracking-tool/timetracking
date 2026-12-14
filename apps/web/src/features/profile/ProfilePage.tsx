@@ -40,13 +40,13 @@ export function ProfilePage() {
             <Row label="Manager" value={me.manager ?? '—'} />
             <Row label="Roles" value={me.capabilities.map((c) => CAPABILITY_LABEL[c] ?? c).join(', ')} />
             <Text size="xs" c="dimmed">
-              These come from the company directory. Ask your admin to change them.
+              Note: Managed by your administrator.
             </Text>
           </Stack>
         </Card>
         <Card>
           <Stack>
-            <Pref label="Show hours as">
+            <Pref label="Hours format">
               <SegmentedControl
                 value={me.preferences.hoursFormat}
                 onChange={(v) => set('hoursFormat', v as Preferences['hoursFormat'])}
@@ -77,7 +77,7 @@ export function ProfilePage() {
                 ]}
               />
             </Pref>
-            <Pref label="Open the app on">
+            <Pref label="Start page">
               <SegmentedControl
                 value={me.preferences.landing}
                 onChange={(v) => set('landing', v as Preferences['landing'])}

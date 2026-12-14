@@ -32,7 +32,8 @@ export function getCell(cells: Cell[], taskId: number, date: string): CellValue 
 /** Returns a new cell list with the patch applied; empty cells are dropped. */
 export function setCell(cells: Cell[], taskId: number, date: string, patch: Partial<CellValue>): Cell[] {
   const current = getCell(cells, taskId, date);
-  const next: Cell = { taskId, date, ...current, ...patch };
+  // Key last: a patch copied from another cell must not move it to that cell's day.
+  const next: Cell = { ...current, ...patch, taskId, date };
   const rest = cells.filter((c) => !(c.taskId === taskId && c.date === date));
   return isEmptyCell(next) ? rest : [...rest, next];
 }
@@ -93,14 +94,14 @@ export function reviewFindings(view: WeekView, selected: ProjectWeek[], label: (
   }
   for (const p of selected) {
     if (projectTotal(p.cells) <= 0) findings.push({ kind: 'error', text: `${p.projectName} has no hours.`, projectId: p.projectId });
-    if (!p.route.length) findings.push({ kind: 'error', text: `${p.projectName} has no approver. Contact your admin.`, projectId: p.projectId });
+    if (!p.route.length) findings.push({ kind: 'error', text: `${p.projectName} has no approver assigned.`, projectId: p.projectId });
   }
 
   const totals = dayTotals(view.projects, view.days);
   for (const d of view.days) {
     if (!isWeekend(d) && (totals[d] ?? 0) === 0) findings.push({ kind: 'advisory', text: `${label(d)} has no hours.`, date: d });
     if ((totals[d] ?? 0) > 12 && (totals[d] ?? 0) <= MAX_DAY_HOURS) {
-      findings.push({ kind: 'advisory', text: `${label(d)} has ${totals[d]} h. Is that right?`, date: d });
+      findings.push({ kind: 'advisory', text: `${label(d)} has ${totals[d]} h, above 12 h.`, date: d });
     }
   }
   const weekTotal = weekTotals(view.projects).total;

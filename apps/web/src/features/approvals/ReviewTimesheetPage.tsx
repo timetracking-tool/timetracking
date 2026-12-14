@@ -132,7 +132,7 @@ function Review({ data }: { data: TimesheetReview }) {
             {descriptions.length > 0 && (
               <Card>
                 <Text fw={600} mb="xs">
-                  What they worked on
+                  Descriptions
                 </Text>
                 <Stack gap="xs">
                   {descriptions.map((c) => (
@@ -151,7 +151,7 @@ function Review({ data }: { data: TimesheetReview }) {
           <Stack>
             <Card>
               <Text fw={600} mb="xs">
-                Same week, other projects
+                Other projects this week
               </Text>
               {data.otherProjects.length ? (
                 data.otherProjects.map((p) => (
@@ -167,13 +167,13 @@ function Review({ data }: { data: TimesheetReview }) {
                 ))
               ) : (
                 <Text size="sm" c="dimmed">
-                  No other time this week.
+                  None.
                 </Text>
               )}
             </Card>
             <Card>
               <Text fw={600} mb="xs">
-                Recent weeks on this project
+                Recent weeks
               </Text>
               {data.lastWeeks.map((w) => (
                 <Group key={w.weekStart} justify="space-between" py={2}>

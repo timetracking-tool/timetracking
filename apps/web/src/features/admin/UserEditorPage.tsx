@@ -101,7 +101,7 @@ function UserForm({ user }: { user?: UserDetail }) {
         setForm(formOf(u));
         notifications.show({ message: 'Saved.' });
       } else {
-        notifications.show({ color: 'green', message: `${u.name} added. Assign them to a project so they can log time.` });
+        notifications.show({ color: 'green', message: `${u.name} added.` });
         navigate(`/admin/users/${encodeURIComponent(u.userId)}/projects`, { replace: true });
       }
     },
@@ -127,7 +127,7 @@ function UserForm({ user }: { user?: UserDetail }) {
             <Stack gap="sm">
               <TextInput
                 label="User id"
-                description={user ? "Can't be changed: timesheets and approvals point at it." : 'Up to 10 characters. It never changes.'}
+                description={user ? 'Cannot be changed.' : 'Max 10 characters. Cannot be changed later.'}
                 value={form.userId}
                 onChange={(e) => set('userId', e.currentTarget.value)}
                 disabled={!!user}
@@ -136,7 +136,7 @@ function UserForm({ user }: { user?: UserDetail }) {
                 withAsterisk={!user}
               />
               <TextInput label="Name" value={form.name} onChange={(e) => set('name', e.currentTarget.value)} maxLength={50} error={err('name')} withAsterisk />
-              <TextInput label="Email" description="Must match their company sign-in." value={form.email} onChange={(e) => set('email', e.currentTarget.value)} maxLength={100} error={err('email')} />
+              <TextInput label="Email" description="Must match the company sign-in email." value={form.email} onChange={(e) => set('email', e.currentTarget.value)} maxLength={100} error={err('email')} />
               <Group grow>
                 <TextInput label="Phone" value={form.phone} onChange={(e) => set('phone', e.currentTarget.value)} maxLength={50} />
                 <TextInput label="Country" description="2 letters" value={form.country} onChange={(e) => set('country', e.currentTarget.value.toUpperCase())} maxLength={2} error={err('country')} />
@@ -164,7 +164,7 @@ function UserForm({ user }: { user?: UserDetail }) {
                     ]}
                   />
                 </div>
-                <Switch label="Status report lead" description="Reads everyone's weekly status reports." checked={form.srLead} onChange={(e) => set('srLead', e.currentTarget.checked)} />
+                <Switch label="Status report lead" description="Can view all status reports." checked={form.srLead} onChange={(e) => set('srLead', e.currentTarget.checked)} />
                 {user && (
                   <Group justify="space-between">
                     <Group gap="xs">
@@ -218,7 +218,7 @@ function UserForm({ user }: { user?: UserDetail }) {
                 <Select label="Line manager" placeholder="None" data={people} value={form.managerId || null} onChange={(v) => set('managerId', v ?? '')} searchable clearable error={err('managerId')} />
                 <Select
                   label="Substitute approver"
-                  description="Approves for them while they're away."
+                  description="Approves on their behalf when absent."
                   placeholder="None"
                   data={people}
                   value={form.substituteId || null}
@@ -237,7 +237,7 @@ function UserForm({ user }: { user?: UserDetail }) {
         onDiscard={user ? () => setForm(initial) : () => navigate('/admin/users')}
         saving={save.isPending}
         saveLabel={user ? 'Save' : 'Create user'}
-        message={user ? undefined : 'Add their projects on the next step.'}
+        message={user ? undefined : 'Projects are assigned in the next step.'}
         disabled={!form.name.trim() || (!user && !form.userId.trim())}
       />
     </>
@@ -247,7 +247,7 @@ function UserForm({ user }: { user?: UserDetail }) {
     <>
       <PageHeader
         title={user ? user.name : 'Add user'}
-        subtitle={user ? `${user.userId} · ${user.type === 'Administrator' ? 'Admin' : 'Employee'}` : 'Users are never deleted: deactivate them when they leave.'}
+        subtitle={user ? `${user.userId} · ${user.type === 'Administrator' ? 'Admin' : 'Employee'}` : 'Note: Users cannot be deleted. Deactivate them instead.'}
         badge={
           user && (
             <Badge color={user.active ? 'green' : 'gray'} variant="light" tt="none">

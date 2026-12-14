@@ -28,7 +28,7 @@ export function WorkItemsPage() {
 
   return (
     <>
-      <PageHeader title="Work items" subtitle="Timesheets and expense reports for everyone." />
+      <PageHeader title="Work items" />
       <Group mb="md" justify="space-between">
         <Chip.Group value={status} onChange={(v) => set('status', v as string)}>
           <Group gap="xs">

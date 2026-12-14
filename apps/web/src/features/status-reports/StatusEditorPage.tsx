@@ -10,11 +10,11 @@ import { api, ApiError } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
 import { fmtWeek } from '@/lib/format';
 
-const FIELDS: { key: keyof StatusReportBody; label: string; hint: string }[] = [
-  { key: 'workCompleted', label: 'Work completed', hint: 'What got done this week.' },
-  { key: 'workPlanned', label: 'Planned for next week', hint: 'What comes next.' },
-  { key: 'issues', label: 'Issues and risks', hint: 'Anything blocking or worrying.' },
-  { key: 'notes', label: 'Notes', hint: 'Anything else the team should know.' },
+const FIELDS: { key: keyof StatusReportBody; label: string }[] = [
+  { key: 'workCompleted', label: 'Work completed' },
+  { key: 'workPlanned', label: 'Planned for next week' },
+  { key: 'issues', label: 'Issues and risks' },
+  { key: 'notes', label: 'Notes' },
 ];
 
 const bodyOf = (r: StatusReport): StatusReportBody => ({ workCompleted: r.workCompleted, workPlanned: r.workPlanned, issues: r.issues, notes: r.notes });
@@ -72,14 +72,13 @@ function Editor({ report }: { report: StatusReport }) {
             <Stack>
               {report.lastWeek?.workPlanned && !body.workCompleted && (
                 <Button variant="light" onClick={startFromLastWeek} style={{ alignSelf: 'flex-start' }}>
-                  Start from last week's plan
+                  Copy last week's plan
                 </Button>
               )}
               {FIELDS.map((f) => (
                 <Textarea
                   key={f.key}
                   label={f.label}
-                  description={f.hint}
                   value={body[f.key]}
                   onChange={(e) => set(f.key, e.currentTarget.value)}
                   maxLength={5000}

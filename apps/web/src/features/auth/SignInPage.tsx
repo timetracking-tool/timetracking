@@ -10,7 +10,7 @@ import { api, ApiError } from '@/lib/api/client';
 import { useSession } from '@/lib/session';
 
 const REASONS: Record<string, string> = {
-  expired: 'Your session ended. Sign in again to carry on.',
+  expired: 'Session expired. Sign in again.',
 };
 
 /** A1: company SSO (not wired yet) plus dev personas against the in-memory API. */
@@ -51,7 +51,7 @@ export function SignInPage() {
           </Stack>
           {signOutReason && REASONS[signOutReason] && <Alert color="orange">{REASONS[signOutReason]}</Alert>}
           {error && <Alert color="red">{error}</Alert>}
-          <Button size="md" leftSection={<IconBuildingSkyscraper size={18} />} disabled title="Company sign-in arrives with SSO">
+          <Button size="md" leftSection={<IconBuildingSkyscraper size={18} />} disabled title="Available after SSO setup">
             Sign in with company account
           </Button>
           {personas.data && personas.data.length > 0 && (

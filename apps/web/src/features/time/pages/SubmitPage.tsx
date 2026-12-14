@@ -57,11 +57,11 @@ function SubmitReview({ view }: { view: WeekView }) {
 
   return (
     <Stack maw={720} mx="auto">
-      <PageHeader title={`Submit ${fmtWeek(view.weekStart).toLowerCase()}`} back={back} subtitle={`${fmtHours(weekTotals(view.projects).total)} h this week across all projects`} />
+      <PageHeader title={`Submit ${fmtWeek(view.weekStart).toLowerCase()}`} back={back} subtitle={`${fmtHours(weekTotals(view.projects).total)} h this week`} />
 
       {!candidates.length ? (
         <Alert icon={<IconInfoCircle />} title="Nothing to submit">
-          No project has unsubmitted hours this week. <Anchor component={Link} to={back}>Back to the week</Anchor>
+          No unsubmitted hours this week. <Anchor component={Link} to={back}>Back to week</Anchor>
         </Alert>
       ) : (
         <Card>
@@ -91,7 +91,7 @@ function SubmitReview({ view }: { view: WeekView }) {
                     <>
                       {fmtHours(p.cells.reduce((s, c) => s + c.billable, 0))} billable · {fmtHours(p.cells.reduce((s, c) => s + c.nonBillable, 0))} non-billable
                       <br />
-                      {p.route.length ? `Goes to: ${p.route.map((r) => r.name).join(' → ')}` : 'No approver set for this project'}
+                      {p.route.length ? `Approvers: ${p.route.map((r) => r.name).join(' → ')}` : 'No approver assigned'}
                     </>
                   }
                   styles={{ labelWrapper: { width: '100%' } }}

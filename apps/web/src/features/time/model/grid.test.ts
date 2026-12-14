@@ -66,6 +66,14 @@ describe('setCell', () => {
     expect(cells).toHaveLength(0);
   });
 
+  it('copies a whole cell into another day without moving it (Ctrl+D)', () => {
+    const cells = [cell(1, '2026-12-07', 6, 1, 'Build')];
+    const next = setCell(cells, 1, '2026-12-08', getCell(cells, 1, '2026-12-07'));
+    expect(next).toHaveLength(2);
+    expect(getCell(next, 1, '2026-12-08')).toMatchObject({ date: '2026-12-08', billable: 6, nonBillable: 1, billableDescription: 'Build' });
+    expect(getCell(next, 1, '2026-12-07').billable).toBe(6);
+  });
+
   it('stores typed leave hours as non-billable', () => {
     expect(typedHoursPatch(8, true)).toEqual({ billable: 0, nonBillable: 8 });
     expect(typedHoursPatch(8, false)).toEqual({ billable: 8 });
@@ -94,7 +102,7 @@ describe('reviewFindings', () => {
     const findings = reviewFindings(view([empty, filled]), [empty, filled]);
     const errors = findings.filter((f) => f.kind === 'error').map((f) => f.text);
     expect(errors).toContain('Project 1 has no hours.');
-    expect(errors).toContain('Project 1 has no approver. Contact your admin.');
+    expect(errors).toContain('Project 1 has no approver assigned.');
     expect(findings.some((f) => f.kind === 'advisory' && f.text.includes('has no description'))).toBe(true);
     expect(findings.some((f) => f.text.includes('under 40 h'))).toBe(true);
   });
