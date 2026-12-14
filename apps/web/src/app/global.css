@@ -77,6 +77,17 @@ body {
   background: var(--tt-gradient);
 }
 
+/* Logo keeps its brand colours; on dark ground it sits on a white tile. */
+.tt-logo-tile {
+  display: inline-flex;
+  border-radius: calc(var(--tt-logo-pad, 3px) * 0.5 + 6px);
+}
+
+:root[data-mantine-color-scheme='dark'] .tt-logo-tile {
+  background: #fff;
+  padding: var(--tt-logo-pad, 3px);
+}
+
 /* Hours and money line up in columns. */
 .num {
   font-variant-numeric: tabular-nums;

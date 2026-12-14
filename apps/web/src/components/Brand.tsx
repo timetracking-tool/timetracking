@@ -1,30 +1,25 @@
 import { Box } from '@mantine/core';
-import logoDark from '@/assets/brand/onindus-logo-dark.svg';
 import logo from '@/assets/brand/onindus-logo.svg';
-import markDark from '@/assets/brand/onindus-mark-dark.svg';
 import mark from '@/assets/brand/onindus-mark.svg';
 
 /**
- * OnIndus artwork from docs/Brand Guidelines.pdf (pages 1 and 8), never recoloured or stretched.
- * The dark scheme gets the guidelines' "on dark background" version.
+ * OnIndus artwork from docs/Brand Guidelines.pdf (page 1), always in its own colours.
+ * In the dark scheme it sits on a white tile (.tt-logo-tile) so the navy stays legible.
  */
-function Art({ light, dark, height, alt }: { light: string; dark: string; height: number; alt: string }) {
-  // No inline display: it would override Mantine's darkHidden / lightHidden.
-  const style = { height, width: 'auto' };
+function Art({ src, height, alt, pad }: { src: string; height: number; alt: string; pad: number }) {
   return (
-    <>
-      <Box component="img" src={light} alt={alt} style={style} darkHidden />
-      <Box component="img" src={dark} alt={alt} style={style} lightHidden />
-    </>
+    <Box className="tt-logo-tile" style={{ '--tt-logo-pad': `${pad}px` } as React.CSSProperties}>
+      <Box component="img" src={src} alt={alt} style={{ height, width: 'auto', display: 'block' }} />
+    </Box>
   );
 }
 
 /** The monogram alone, which the guidelines allow in tight spaces. */
 export function OnIndusMark({ height = 32 }: { height?: number }) {
-  return <Art light={mark} dark={markDark} height={height} alt="OnIndus" />;
+  return <Art src={mark} height={height} alt="OnIndus" pad={3} />;
 }
 
 /** Full logo: monogram, wordmark and tagline. */
 export function OnIndusLogo({ height = 88 }: { height?: number }) {
-  return <Art light={logo} dark={logoDark} height={height} alt="OnIndus: Construction, Technology, People" />;
+  return <Art src={logo} height={height} alt="OnIndus: Construction, Technology, People" pad={12} />;
 }
