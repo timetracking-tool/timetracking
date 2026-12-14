@@ -1,0 +1,119 @@
+import { z } from 'zod';
+import { DESCRIPTION_MAX, docStatus, hours, isoDate, personRef, statusInfo } from './common';
+
+const description = z.string().max(DESCRIPTION_MAX, `Keep descriptions to ${DESCRIPTION_MAX} characters.`);
+
+/** One task on one day: TimesheetHrsDescription rows of type B and N. */
+export const cell = z.object({
+  taskId: z.number().int(),
+  date: isoDate,
+  billable: hours,
+  nonBillable: hours,
+  billableDescription: description,
+  nonBillableDescription: description,
+});
+export type Cell = z.infer<typeof cell>;
+
+export const taskRow = z.object({
+  taskId: z.number().int(),
+  name: z.string(),
+  description: z.string().nullable(),
+  /** Holiday and Vacation rows: hours are stored as non-billable. */
+  isLeave: z.boolean(),
+});
+export type TaskRow = z.infer<typeof taskRow>;
+
+export const timesheetAction = z.enum(['save', 'submit']);
+export type TimesheetAction = z.infer<typeof timesheetAction>;
+
+export const projectWeek = z.object({
+  projectId: z.number().int(),
+  projectName: z.string(),
+  customerName: z.string(),
+  timesheetId: z.number().nullable(),
+  status: statusInfo,
+  dueDate: isoDate,
+  rejectComments: z.string().nullable(),
+  route: z.array(personRef),
+  tasks: z.array(taskRow),
+  cells: z.array(cell),
+  allowsExpenses: z.boolean(),
+  expenseReportId: z.number().nullable(),
+  expenseStatus: docStatus,
+  requiresStatusReport: z.boolean(),
+  statusReportDone: z.boolean(),
+  assignmentEnds: isoDate.nullable(),
+  lastWeekHours: z.number(),
+  allowedActions: z.array(timesheetAction),
+});
+export type ProjectWeek = z.infer<typeof projectWeek>;
+
+export const weekView = z.object({
+  weekStart: isoDate,
+  weekEnd: isoDate,
+  weekNumber: z.number(),
+  days: z.array(isoDate),
+  expectedHours: z.number(),
+  projects: z.array(projectWeek),
+});
+export type WeekView = z.infer<typeof weekView>;
+
+export const saveWeekRequest = z.object({
+  timesheets: z
+    .array(
+      z.object({
+        projectId: z.number().int(),
+        /** Every cell of the project for the week; missing cells are cleared. */
+        cells: z.array(cell),
+      }),
+    )
+    .min(1),
+});
+export type SaveWeekRequest = z.infer<typeof saveWeekRequest>;
+
+export const submitRequest = z.object({
+  weekStart: isoDate,
+  projectIds: z.array(z.number().int()).min(1, 'Choose at least one project to submit.'),
+});
+export type SubmitRequest = z.infer<typeof submitRequest>;
+
+export const submitResult = z.object({
+  submitted: z.array(z.object({ projectId: z.number(), projectName: z.string(), sentTo: z.string() })),
+});
+export type SubmitResult = z.infer<typeof submitResult>;
+
+export const timesheetFilter = z.enum(['open', 'rejected', 'approved', 'all']);
+export type TimesheetFilter = z.infer<typeof timesheetFilter>;
+
+export const timesheetListItem = z.object({
+  timesheetId: z.number(),
+  projectId: z.number(),
+  projectName: z.string(),
+  customerName: z.string(),
+  weekStart: isoDate,
+  weekEnd: isoDate,
+  totalHours: z.number(),
+  billableHours: z.number(),
+  status: statusInfo,
+  rejectComments: z.string().nullable(),
+  submittedDate: z.string().nullable(),
+  dueDate: isoDate,
+});
+export type TimesheetListItem = z.infer<typeof timesheetListItem>;
+
+export const timelineStep = z.object({
+  label: z.string(),
+  who: z.string().nullable(),
+  at: z.string().nullable(),
+  state: z.enum(['done', 'current', 'todo', 'rejected']),
+});
+export type TimelineStep = z.infer<typeof timelineStep>;
+
+export const timesheetDetail = z.object({
+  week: z.object({ weekStart: isoDate, weekEnd: isoDate, weekNumber: z.number(), days: z.array(isoDate) }),
+  project: projectWeek,
+  submittedDate: z.string().nullable(),
+  paidDate: z.string().nullable(),
+  timeline: z.array(timelineStep),
+});
+export type TimesheetDetail = z.infer<typeof timesheetDetail>;

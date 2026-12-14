@@ -1,0 +1,26 @@
+{
+  "name": "timetrax",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Timetrax rebuild: timesheets, expenses and status reports",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:shared": "npm run build -w @timetrax/shared",
+    "dev": "npm run build:shared && concurrently -n shared,api,web -c gray,blue,green \"npm run dev -w @timetrax/shared\" \"npm run dev -w @timetrax/api\" \"npm run dev -w @timetrax/web\"",
+    "dev:api": "npm run build:shared && npm run dev -w @timetrax/api",
+    "dev:web": "npm run dev -w @timetrax/web",
+    "build": "npm run build:shared && npm run build -w @timetrax/api && npm run build -w @timetrax/web",
+    "typecheck": "npm run build:shared && npm run typecheck --workspaces --if-present",
+    "test": "npm run build:shared && npm run test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "typescript": "^5.7.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
