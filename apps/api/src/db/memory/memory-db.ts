@@ -19,6 +19,9 @@ export class MemoryDb {
     this.initIdentity('exh_ID', this.tables.ExpenseHeader.map((r) => r.exh_ID));
     this.initIdentity('ctg_id', this.tables.ExpenseCategories.map((r) => r.ctg_id));
     this.initIdentity('SR_ID', this.tables.StatusReport.map((r) => r.SR_ID));
+    this.initIdentity('proj_id', this.tables.ProjectMaster.map((r) => r.proj_id));
+    this.initIdentity('task_id', this.tables.ProjectTasks.map((r) => r.task_id));
+    this.initIdentity('rta_RouteId', this.tables.RouteApproval.map((r) => r.rta_RouteId));
   }
 
   nextId(column: string): number {

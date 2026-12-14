@@ -1,10 +1,10 @@
 import { Badge, Button, Card, Chip, Group, Stack, Table, Text, Textarea, TextInput } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { IconSearch } from '@tabler/icons-react';
+import { IconPlus, IconSearch } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AdminUser, adminUser } from '@timetrax/shared';
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { PageHeader } from '@/components/PageHeader';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
@@ -31,7 +31,15 @@ export function UsersPage() {
 
   return (
     <>
-      <PageHeader title="Users" subtitle="People come from the company directory. Deactivate someone to end their access." />
+      <PageHeader
+        title="Users"
+        subtitle="Users are never deleted: their history points at them. Deactivate stops sign-in."
+        actions={
+          <Button component={Link} to="/admin/users/new" leftSection={<IconPlus size={16} />}>
+            Add user
+          </Button>
+        }
+      />
       <Group mb="md" justify="space-between">
         <Chip.Group value={filter} onChange={(v) => setFilter(v as Filter)}>
           <Group gap="xs">
@@ -52,7 +60,7 @@ export function UsersPage() {
       ) : phone ? (
         <Stack gap="xs">
           {rows.map((u) => (
-            <Card key={u.userId} padding="sm" onClick={() => setChanging(u)} style={{ cursor: 'pointer' }}>
+            <Card key={u.userId} padding="sm" component={Link} to={`/admin/users/${encodeURIComponent(u.userId)}`}>
               <Group justify="space-between">
                 <Text fw={600}>{u.name}</Text>
                 <ActiveBadge active={u.active} />
@@ -81,7 +89,7 @@ export function UsersPage() {
               {rows.map((u) => (
                 <Table.Tr key={u.userId}>
                   <Table.Td>
-                    <Text size="sm" fw={600}>
+                    <Text size="sm" fw={600} component={Link} to={`/admin/users/${encodeURIComponent(u.userId)}`} c="trax.7">
                       {u.name}
                     </Text>
                     <Text size="xs" c="dimmed">
@@ -100,9 +108,14 @@ export function UsersPage() {
                     <ActiveBadge active={u.active} />
                   </Table.Td>
                   <Table.Td ta="right">
-                    <Button size="xs" variant="subtle" color={u.active ? 'red' : undefined} onClick={() => setChanging(u)}>
-                      {u.active ? 'Deactivate' : 'Reactivate'}
-                    </Button>
+                    <Group gap={4} justify="flex-end" wrap="nowrap">
+                      <Button size="xs" variant="subtle" component={Link} to={`/admin/users/${encodeURIComponent(u.userId)}`}>
+                        Edit
+                      </Button>
+                      <Button size="xs" variant="subtle" color={u.active ? 'red' : undefined} onClick={() => setChanging(u)}>
+                        {u.active ? 'Deactivate…' : 'Reactivate'}
+                      </Button>
+                    </Group>
                   </Table.Td>
                 </Table.Tr>
               ))}
@@ -122,7 +135,7 @@ const ActiveBadge = ({ active }: { active: boolean }) => (
 );
 
 /** Deactivating needs a reason and warns about routes the person approves on. */
-function StatusSheet({ user, onClose }: { user: AdminUser | null; onClose: () => void }) {
+export function StatusSheet({ user, onClose }: { user: Pick<AdminUser, 'userId' | 'name' | 'active' | 'onRoutes'> | null; onClose: () => void }) {
   const qc = useQueryClient();
   const [reason, setReason] = useState('');
   const deactivating = !!user?.active;

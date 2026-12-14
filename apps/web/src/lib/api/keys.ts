@@ -17,7 +17,10 @@ export const keys = {
   admin: {
     home: ['admin', 'home'] as const,
     users: ['admin', 'users'] as const,
+    user: (id: string) => ['admin', 'user', id] as const,
     projects: ['admin', 'projects'] as const,
+    project: (id: number) => ['admin', 'project', id] as const,
+    customers: ['admin', 'customers'] as const,
     categories: ['admin', 'categories'] as const,
     workItems: (status: string, type?: string) => ['admin', 'workItems', status, type ?? 'all'] as const,
   },

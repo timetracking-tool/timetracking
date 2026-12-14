@@ -3,7 +3,9 @@ import { useEffect } from 'react';
 import { createBrowserRouter, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { AdminHomePage } from '@/features/admin/AdminHomePage';
 import { ExpenseCategoriesPage } from '@/features/admin/ExpenseCategoriesPage';
+import { ProjectEditorPage } from '@/features/admin/ProjectEditorPage';
 import { ProjectsPage } from '@/features/admin/ProjectsPage';
+import { UserEditorPage } from '@/features/admin/UserEditorPage';
 import { UsersPage } from '@/features/admin/UsersPage';
 import { WorkItemsPage } from '@/features/admin/WorkItemsPage';
 import { InboxPage } from '@/features/approvals/InboxPage';
@@ -104,7 +106,11 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: <AdminHomePage /> },
               { path: 'users', element: <UsersPage /> },
+              { path: 'users/new', element: <UserEditorPage /> },
+              { path: 'users/:id/:tab?', element: <UserEditorPage /> },
               { path: 'projects', element: <ProjectsPage /> },
+              { path: 'projects/new', element: <ProjectEditorPage /> },
+              { path: 'projects/:id/:tab?', element: <ProjectEditorPage /> },
               { path: 'expense-categories', element: <ExpenseCategoriesPage /> },
               { path: 'work-items', element: <WorkItemsPage /> },
             ],

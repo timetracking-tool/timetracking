@@ -16,7 +16,9 @@ import type {
   ExpenseCategories,
   ExpenseDetails,
   ExpenseHeader,
+  ProjectMaster,
   ProjectResources,
+  ProjectTasks,
   RouteLog,
   StatusReport,
   TimeSheetHeader,
@@ -44,6 +46,9 @@ export class MemoryUsersRepository extends UsersRepository {
     if (!row) throw new NotFoundException('User not found.');
     Object.assign(row, patch);
   }
+  async insert(row: UserMaster) {
+    this.db.tables.UserMaster.push({ ...row });
+  }
 }
 
 @Injectable()
@@ -62,6 +67,26 @@ export class MemoryProjectsRepository extends ProjectsRepository {
     const row = this.db.tables.CustomerMaster.find((c) => c.cust_Id === id);
     return row && { ...row };
   }
+  async findCustomers() {
+    return copy(this.db.tables.CustomerMaster);
+  }
+  async insertProject(row: Omit<ProjectMaster, 'proj_id'>) {
+    const created = { ...row, proj_id: this.db.nextId('proj_id') };
+    this.db.tables.ProjectMaster.push(created);
+    return { ...created };
+  }
+  async updateProject(id: number, patch: Partial<ProjectMaster>) {
+    const row = this.db.tables.ProjectMaster.find((p) => p.proj_id === id);
+    if (!row) throw new NotFoundException('Project not found.');
+    Object.assign(row, patch);
+  }
+  async deleteProject(id: number) {
+    const t = this.db.tables;
+    t.ProjectTasks = t.ProjectTasks.filter((r) => r.task_projectid !== id);
+    t.RouteApproval = t.RouteApproval.filter((r) => r.rta_ProjectId !== id);
+    t.ProjectResources = t.ProjectResources.filter((r) => r.res_ProjectId !== id);
+    t.ProjectMaster = t.ProjectMaster.filter((r) => r.proj_id !== id);
+  }
   async findAssignments(filter: { resourceId?: string; projectId?: number }) {
     return copy(
       this.db.tables.ProjectResources.filter(
@@ -78,6 +103,27 @@ export class MemoryProjectsRepository extends ProjectsRepository {
     if (!row) throw new NotFoundException('Assignment not found.');
     Object.assign(row, patch);
   }
+  async insertAssignment(row: ProjectResources) {
+    this.db.tables.ProjectResources.push({ ...row });
+  }
+  async deleteAssignment(resourceId: string, projectId: number) {
+    this.db.tables.ProjectResources = this.db.tables.ProjectResources.filter(
+      (r) => !(r.res_ResourceId === resourceId && r.res_ProjectId === projectId),
+    );
+  }
+  async insertTask(row: Omit<ProjectTasks, 'task_id'>) {
+    const created = { ...row, task_id: this.db.nextId('task_id') };
+    this.db.tables.ProjectTasks.push(created);
+    return { ...created };
+  }
+  async updateTask(id: number, patch: Partial<ProjectTasks>) {
+    const row = this.db.tables.ProjectTasks.find((t) => t.task_id === id);
+    if (!row) throw new NotFoundException('Task not found.');
+    Object.assign(row, patch);
+  }
+  async deleteTask(id: number) {
+    this.db.tables.ProjectTasks = this.db.tables.ProjectTasks.filter((t) => t.task_id !== id);
+  }
   async findTasks(projectId: number) {
     return copy(
       this.db.tables.ProjectTasks.filter((t) => t.task_projectid === projectId).sort(
@@ -93,6 +139,20 @@ export class MemoryProjectsRepository extends ProjectsRepository {
   }
   async findRoutes() {
     return copy(this.db.tables.RouteApproval);
+  }
+  async saveRoute(projectId: number, type: string, approvers: string[]) {
+    const slots = {
+      rta_Route1: approvers[0] ?? null,
+      rta_Route2: approvers[1] ?? null,
+      rta_Route3: approvers[2] ?? null,
+      rta_Route4: approvers[3] ?? null,
+      rta_Route5: approvers[4] ?? null,
+    };
+    const row = this.db.tables.RouteApproval.find((r) => r.rta_ProjectId === projectId && r.rta_ApprovalType === type);
+    if (row) Object.assign(row, slots);
+    else if (approvers.length) {
+      this.db.tables.RouteApproval.push({ rta_RouteId: this.db.nextId('rta_RouteId'), rta_ProjectId: projectId, rta_ApprovalType: type, ...slots });
+    }
   }
 }
 
@@ -168,6 +228,9 @@ export class MemoryTimesheetsRepository extends TimesheetsRepository {
       t.TimeSheetDetails.push({ tsd_ID: timesheetId, tsd_LineNo: line, tsd_date: cell.date, tsd_taskID: cell.taskId });
       this.insertEntries(line, cell);
     }
+  }
+  async countCellsByTask(taskId: number) {
+    return this.db.tables.TimeSheetDetails.filter((d) => d.tsd_taskID === taskId).length;
   }
   private insertEntries(line: number, cell: CellWrite) {
     for (const e of cell.entries) {
@@ -315,5 +378,8 @@ export class MemoryStatusReportsRepository extends StatusReportsRepository {
     const created = { ...row, SR_ID: this.db.nextId('SR_ID') };
     this.db.tables.StatusReport.push(created);
     return { ...created };
+  }
+  async countForProject(projectId: number) {
+    return this.db.tables.StatusReport.filter((r) => r.SR_ProjectID === projectId).length;
   }
 }

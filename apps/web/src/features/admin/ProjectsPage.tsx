@@ -1,9 +1,9 @@
-import { Badge, Card, Chip, Group, Stack, Table, Text, TextInput } from '@mantine/core';
-import { IconSearch } from '@tabler/icons-react';
+import { Badge, Button, Card, Chip, Group, Stack, Table, Text, TextInput } from '@mantine/core';
+import { IconPlus, IconSearch } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { AdminProject, adminProject } from '@timetrax/shared';
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { PageHeader } from '@/components/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
@@ -16,9 +16,10 @@ type Filter = 'active' | 'attention' | 'inactive' | 'all';
 
 const needsAttention = (p: AdminProject) => p.active && !p.hasTimesheetRoute;
 
-/** I5: project list; "needs attention" = active with no timesheet approver. Editing tabs come later (I6). */
+/** I5: project list; "needs attention" = active with no timesheet approver. Rows open the editor (I6). */
 export function ProjectsPage() {
   const phone = useIsPhone();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const filter: Filter = params.get('attention') ? 'attention' : ((params.get('show') as Filter | null) ?? 'active');
   const [search, setSearch] = useState('');
@@ -31,7 +32,14 @@ export function ProjectsPage() {
 
   return (
     <>
-      <PageHeader title="Projects" />
+      <PageHeader
+        title="Projects"
+        actions={
+          <Button component={Link} to="/admin/projects/new" leftSection={<IconPlus size={16} />}>
+            Add project
+          </Button>
+        }
+      />
       <Group mb="md" justify="space-between">
         <Chip.Group value={filter} onChange={(v) => setFilter(v as Filter)}>
           <Group gap="xs">
@@ -52,7 +60,7 @@ export function ProjectsPage() {
       ) : phone ? (
         <Stack gap="xs">
           {rows.map((p) => (
-            <Card key={p.projectId} padding="sm">
+            <Card key={p.projectId} padding="sm" component={Link} to={`/admin/projects/${p.projectId}`}>
               <Group justify="space-between" wrap="nowrap">
                 <Text fw={600} truncate>
                   {p.customerName} · {p.projectName}
@@ -80,7 +88,7 @@ export function ProjectsPage() {
             </Table.Thead>
             <Table.Tbody>
               {rows.map((p) => (
-                <Table.Tr key={p.projectId}>
+                <Table.Tr key={p.projectId} onClick={() => navigate(`/admin/projects/${p.projectId}`)} style={{ cursor: 'pointer' }}>
                   <Table.Td>
                     <Text size="sm" fw={600}>
                       {p.projectName}

@@ -56,3 +56,10 @@ export async function api<T>(path: string, { method = 'GET', body, schema }: Req
   }
   return data;
 }
+
+/** Message for one form field from a 400 problem response. */
+export const fieldError = (error: unknown, path: string): string | undefined =>
+  error instanceof ApiError ? error.fieldErrors.find((f) => f.path === path)?.message : undefined;
+
+/** The top-level message to show for a failed request. */
+export const errorText = (error: unknown): string => (error instanceof ApiError ? error.message : 'Something went wrong. Try again.');
