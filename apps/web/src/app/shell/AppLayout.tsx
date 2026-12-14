@@ -61,7 +61,7 @@ export function AppLayout() {
               <Menu.Target>
                 <UnstyledButton aria-label="Account menu">
                   <Group gap={8} wrap="nowrap">
-                    <Avatar size={32} color="trax" radius="xl">
+                    <Avatar size={32} variant="gradient" radius="xl">
                       {me ? initials(me.name) : ''}
                     </Avatar>
                     {!phone && (

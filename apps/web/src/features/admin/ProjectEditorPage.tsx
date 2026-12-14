@@ -610,7 +610,7 @@ function RouteCard({
       )}
       <Stack gap="xs">
         {!ids.length && (
-          <Text size="sm" c="red.7">
+          <Text size="sm" c="var(--tt-danger)">
             No approvers: nobody can submit.
           </Text>
         )}

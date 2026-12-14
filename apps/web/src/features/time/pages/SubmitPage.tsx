@@ -76,7 +76,7 @@ function SubmitReview({ view }: { view: WeekView }) {
                       <Text fw={600}>
                         {p.customerName} · {p.projectName}
                         {p.status.status === 'rejected' && (
-                          <Text span c="red.7" size="sm" fw={500}>
+                          <Text span c="var(--tt-danger)" size="sm" fw={500}>
                             {' '}
                             (resubmit)
                           </Text>

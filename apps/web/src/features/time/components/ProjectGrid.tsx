@@ -227,7 +227,7 @@ export function ProjectCard({ project, days, rowOffset, handlers, collapsible = 
                 <Table.Th w={190}>Task</Table.Th>
                 {days.map((d) => (
                   <Table.Th key={d} ta="center" bg={d === today ? 'var(--mantine-color-trax-light)' : isWeekend(d) ? 'var(--mantine-color-default-hover)' : undefined}>
-                    <Text size="xs" fw={600} c={d === today ? 'trax.7' : undefined}>
+                    <Text size="xs" fw={600} c={d === today ? 'anchor' : undefined}>
                       {fmtWeekday(d)} {fmtDom(d)}
                     </Text>
                   </Table.Th>
@@ -332,7 +332,7 @@ export function DayTotalsCard({ projects, days, title = 'Day total', lockedRows 
               {totals.map((t, i) => (
                 <Table.Td key={days[i]} ta="center">
                   <Tooltip label={t > 24 ? 'A day can have at most 24 h' : `${fmtHours(billable[i]!)} billable · ${fmtHours(t - billable[i]!)} non-billable`}>
-                    <Text fw={700} size="sm" className="num" c={t > 24 ? 'red.7' : undefined}>
+                    <Text fw={700} size="sm" className="num" c={t > 24 ? 'var(--tt-danger)' : undefined}>
                       {t ? fmtHours(t) : '·'}
                     </Text>
                   </Tooltip>

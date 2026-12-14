@@ -5,6 +5,7 @@ import { devPersona } from '@timetrax/shared';
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { z } from 'zod';
+import { OnIndusLogo } from '@/components/Brand';
 import { api, ApiError } from '@/lib/api/client';
 import { useSession } from '@/lib/session';
 
@@ -36,11 +37,12 @@ export function SignInPage() {
   };
 
   return (
-    <Center mih="100dvh" p="md" bg="var(--tt-page)">
-      <Card w="100%" maw={400} padding="xl" shadow="sm">
+    <Center mih="100dvh" p="md">
+      <Card w="100%" maw={400} padding="xl" shadow="md">
         <Stack>
           <Stack gap={4} align="center">
-            <Title order={2} c="trax.7">
+            <OnIndusLogo height={84} />
+            <Title order={2} mt="md" c="var(--tt-brand-text)">
               Timetrax
             </Title>
             <Text size="sm" c="dimmed">

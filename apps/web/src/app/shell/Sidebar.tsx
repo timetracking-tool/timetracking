@@ -8,25 +8,19 @@ import {
   ScrollArea,
   Stack,
   Text,
-  ThemeIcon,
   Tooltip,
 } from '@mantine/core';
-import {
-  IconClock,
-  IconLayoutSidebarLeftCollapse,
-  IconLayoutSidebarLeftExpand,
-} from '@tabler/icons-react';
+import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from '@tabler/icons-react';
 import { Link, useLocation } from 'react-router-dom';
+import { OnIndusMark } from '@/components/Brand';
 import { useSession } from '@/lib/session';
 import { activePath, NAV, NavItem } from './nav';
 
 export function Logo() {
   return (
     <Group gap={10} wrap="nowrap">
-      <ThemeIcon size={32} radius="md" color="trax">
-        <IconClock size={20} stroke={2.2} />
-      </ThemeIcon>
-      <Text fw={700} fz={18} style={{ letterSpacing: '-0.01em' }}>
+      <OnIndusMark height={34} />
+      <Text fw={700} fz={18} c="var(--tt-brand-text)" style={{ letterSpacing: '-0.01em' }}>
         Timetrax
       </Text>
     </Group>

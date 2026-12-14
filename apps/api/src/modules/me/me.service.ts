@@ -3,7 +3,7 @@ import type { Capability, Me, Preferences } from '@timetrax/shared';
 import { ExpensesRepository, TimesheetsRepository, UsersRepository } from '../../db/repositories';
 import type { UserMaster } from '../../db/tables';
 
-const DEFAULT_PREFERENCES: Preferences = { hoursFormat: 'decimal', theme: 'auto', density: 'comfortable', landing: 'home' };
+const DEFAULT_PREFERENCES: Preferences = { hoursFormat: 'decimal', theme: 'light', density: 'comfortable', landing: 'home' };
 
 @Injectable()
 export class MeService {

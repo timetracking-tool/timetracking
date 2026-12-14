@@ -158,7 +158,7 @@ function WeekDescriptions({ project, days, selected, onSelect }: { project: Proj
               <Text size="xs" c="dimmed">
                 {fmtWeekday(c.date)} · {task!.name} · {fmtHours(cellTotal(c))} h
               </Text>
-              <Text size="sm" lineClamp={2} c={desc ? undefined : isEditable(project) ? 'trax.7' : 'dimmed'}>
+              <Text size="sm" lineClamp={2} c={desc ? undefined : isEditable(project) ? 'anchor' : 'dimmed'}>
                 {desc || (isEditable(project) ? 'Add a description' : 'No description')}
               </Text>
             </UnstyledButton>

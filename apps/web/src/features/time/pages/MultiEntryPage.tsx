@@ -190,12 +190,12 @@ function PhoneEntry({ editor, picked, weekStart, setTarget, goSubmit, changeUrl,
         <Text fw={600} size="lg">
           {fmtDayLong(day)}
         </Text>
-        <Text fw={700} className="num" c={(totals[day] ?? 0) > 24 ? 'red.7' : undefined}>
+        <Text fw={700} className="num" c={(totals[day] ?? 0) > 24 ? 'var(--tt-danger)' : undefined}>
           {fmtHours(totals[day] ?? 0)} h
         </Text>
       </Group>
       {(totals[day] ?? 0) > 24 && (
-        <Text size="sm" c="red.7" mb="xs">
+        <Text size="sm" c="var(--tt-danger)" mb="xs">
           Over 24 h on {fmtWeekday(day)}. A day can have at most 24 h.
         </Text>
       )}
@@ -256,7 +256,7 @@ function PhoneProjectCard({ project, day, editor, onOpen }: { project: ProjectWe
               <Text size="sm" fw={500}>
                 {t.name}
               </Text>
-              <Text size="xs" c={desc ? 'dimmed' : 'trax.7'} lineClamp={1}>
+              <Text size="xs" c={desc ? 'dimmed' : 'anchor'} lineClamp={1}>
                 {desc || 'Description and non-billable'}
               </Text>
             </UnstyledButton>

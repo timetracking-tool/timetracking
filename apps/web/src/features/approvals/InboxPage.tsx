@@ -80,7 +80,7 @@ function ItemList({ items, pending }: { items: ApprovalItem[]; pending: boolean 
           <UnstyledButton onClick={() => setShowOld((s) => !s)} w="100%">
             <Group justify="space-between">
               <Text fw={600}>{plural(old.length, 'item')} waiting more than 3 months</Text>
-              <Text size="sm" c="trax.7">
+              <Text size="sm" c="anchor">
                 {showOld ? 'Hide' : 'Show'}
               </Text>
             </Group>

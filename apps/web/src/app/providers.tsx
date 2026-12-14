@@ -21,7 +21,7 @@ const colorSchemeManager = localStorageColorSchemeManager({ key: 'timetrax.color
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
-    <MantineProvider theme={theme} defaultColorScheme="auto" colorSchemeManager={colorSchemeManager}>
+    <MantineProvider theme={theme} defaultColorScheme="light" colorSchemeManager={colorSchemeManager}>
       <Notifications position="top-right" limit={3} />
       <QueryClientProvider client={queryClient}>
         <SessionProvider>{children}</SessionProvider>

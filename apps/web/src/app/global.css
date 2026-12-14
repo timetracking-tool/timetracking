@@ -1,17 +1,80 @@
+/* OnIndus brand: navy #35526C, teal #20899F, cyan #28B6C9 (see theme.ts). */
 :root {
-  --tt-page: #f4f6f8;
-  --tt-muted: #59616b;
-  --tt-border: #dee2e6;
+  --tt-page: #f4f7f9;
+  --tt-muted: #5f7387;
+  --tt-border: #e1e7ec;
+  /* Decorative accents (progress, active edge); text sits on --tt-gradient-solid instead. */
+  --tt-gradient: linear-gradient(135deg, #35526c 0%, #20899f 55%, #28b6c9 100%);
+  --tt-gradient-solid: linear-gradient(135deg, #35526c 0%, #1b7a8e 100%);
+  --tt-glow-1: rgba(40, 182, 201, 0.12);
+  --tt-glow-2: rgba(53, 82, 108, 0.08);
+  --tt-glow-3: rgba(32, 137, 159, 0.08);
+  --tt-header: rgba(255, 255, 255, 0.8);
+  --tt-brand-text: #35526c;
+  --tt-danger: var(--mantine-color-red-7);
+  --tt-warning: var(--mantine-color-orange-8);
+  --tt-success: var(--mantine-color-green-8);
 }
 
-[data-mantine-color-scheme='dark'] {
-  --tt-page: #16191d;
-  --tt-muted: #a3abb5;
-  --tt-border: #2e333a;
+:root[data-mantine-color-scheme='dark'] {
+  --tt-page: #111c27;
+  --tt-muted: #8fa1b3;
+  --tt-border: #2a3d50;
+  --tt-glow-1: rgba(40, 182, 201, 0.14);
+  --tt-glow-2: rgba(53, 82, 108, 0.35);
+  --tt-glow-3: rgba(32, 137, 159, 0.12);
+  --tt-header: rgba(26, 40, 54, 0.82);
+  --tt-brand-text: var(--mantine-color-text);
+  --mantine-color-anchor: var(--mantine-color-trax-3);
+  --tt-danger: var(--mantine-color-red-4);
+  --tt-warning: var(--mantine-color-orange-4);
+  --tt-success: var(--mantine-color-green-4);
 }
 
 body {
-  background: var(--tt-page);
+  background-color: var(--tt-page);
+  background-image:
+    radial-gradient(60rem 36rem at 0% 0%, var(--tt-glow-1), transparent 60%),
+    radial-gradient(50rem 30rem at 100% 0%, var(--tt-glow-2), transparent 60%),
+    radial-gradient(50rem 40rem at 60% 100%, var(--tt-glow-3), transparent 60%);
+  background-attachment: fixed;
+}
+
+/* Softer borders on cards, papers and the shell than Mantine's defaults. */
+.mantine-Paper-root,
+.mantine-Card-root {
+  --paper-border-color: var(--tt-border);
+}
+
+.mantine-AppShell-root {
+  --app-shell-border-color: var(--tt-border);
+}
+
+/* Frosted header and side menu over the tinted page. */
+.mantine-AppShell-header,
+.mantine-AppShell-footer {
+  background-color: var(--tt-header);
+  backdrop-filter: saturate(180%) blur(14px);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+}
+
+.mantine-AppShell-navbar {
+  background-color: var(--tt-header);
+}
+
+/* Active menu item: tinted pill with a gradient edge. */
+.mantine-AppShell-navbar .mantine-NavLink-root[data-active] {
+  position: relative;
+}
+
+.mantine-AppShell-navbar .mantine-NavLink-root[data-active]::before {
+  content: '';
+  position: absolute;
+  inset-block: 8px;
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--tt-gradient);
 }
 
 /* Hours and money line up in columns. */

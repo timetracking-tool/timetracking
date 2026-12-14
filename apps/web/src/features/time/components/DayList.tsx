@@ -60,7 +60,7 @@ export function DayList({ projects, date, weekStart, onOpen }: { projects: Proje
                           {fmtHours(cellTotal(c))}
                         </Text>
                         {c.nonBillable > 0 && !task?.isLeave && (
-                          <Text size="xs" c="orange.8" title="Includes non-billable hours">
+                          <Text size="xs" c="var(--tt-warning)" title="Includes non-billable hours">
                             ●
                           </Text>
                         )}
@@ -73,7 +73,7 @@ export function DayList({ projects, date, weekStart, onOpen }: { projects: Proje
                       </Text>
                     ) : (
                       editable && (
-                        <Text size="sm" c="trax.7">
+                        <Text size="sm" c="anchor">
                           Add a description
                         </Text>
                       )

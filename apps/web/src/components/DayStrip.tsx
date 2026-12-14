@@ -31,9 +31,10 @@ export function DayStrip({ days, totals, selected, onSelect }: Props) {
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              background: active ? 'var(--mantine-color-trax-7)' : 'var(--mantine-color-default-hover)',
+              background: active ? 'var(--tt-gradient-solid)' : 'var(--mantine-color-default-hover)',
+              boxShadow: active ? '0 6px 16px -6px rgba(32, 137, 159, 0.55)' : undefined,
               color: active ? 'white' : undefined,
-              border: d === today && !active ? '1px dashed var(--mantine-color-trax-7)' : '1px solid transparent',
+              border: d === today && !active ? '1px dashed var(--mantine-color-anchor)' : '1px solid transparent',
             }}
           >
             <Text size="xs" c={active ? 'white' : 'dimmed'} lh={1.2}>

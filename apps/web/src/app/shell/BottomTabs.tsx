@@ -26,7 +26,7 @@ export function BottomTabs() {
     <SimpleGrid cols={5} spacing={0} h="100%" component="nav" aria-label="Main">
       {tabs.map((t) => {
         const active = t.match(pathname);
-        const color = active ? 'var(--mantine-color-trax-7)' : 'var(--tt-muted)';
+        const color = active ? 'var(--mantine-color-anchor)' : 'var(--tt-muted)';
         return (
           <UnstyledButton
             key={t.to}

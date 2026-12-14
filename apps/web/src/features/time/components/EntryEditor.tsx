@@ -173,7 +173,7 @@ export function EntryEditor({ view, target, onApply, onClose }: Props) {
 
           <Group justify="space-between">
             <Text fw={600}>Total {fmtHours(cellTotal(value))} h</Text>
-            <Text size="sm" c={overLimit ? 'red.7' : 'dimmed'}>
+            <Text size="sm" c={overLimit ? 'var(--tt-danger)' : 'dimmed'}>
               {overLimit
                 ? `${fmtDayLong(target.date)} totals ${fmtHours(dayTotal)} h. A day can have at most ${MAX_DAY_HOURS} h.`
                 : `Day total ${fmtHours(dayTotal)} h`}

@@ -89,7 +89,7 @@ export function UsersPage() {
               {rows.map((u) => (
                 <Table.Tr key={u.userId}>
                   <Table.Td>
-                    <Text size="sm" fw={600} component={Link} to={`/admin/users/${encodeURIComponent(u.userId)}`} c="trax.7">
+                    <Text size="sm" fw={600} component={Link} to={`/admin/users/${encodeURIComponent(u.userId)}`} c="anchor">
                       {u.name}
                     </Text>
                     <Text size="xs" c="dimmed">
@@ -157,7 +157,7 @@ export function StatusSheet({ user, onClose }: { user: Pick<AdminUser, 'userId' 
             <>
               <Text size="sm">They can no longer sign in. Their timesheets and expenses are kept.</Text>
               {user.onRoutes > 0 && (
-                <Text size="sm" c="orange.8">
+                <Text size="sm" c="var(--tt-warning)">
                   They approve on {user.onRoutes} project routes. Items routed to them will wait until you change those routes.
                 </Text>
               )}

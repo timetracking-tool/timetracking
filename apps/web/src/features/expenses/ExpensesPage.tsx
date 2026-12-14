@@ -75,7 +75,7 @@ export function ExpensesPage() {
                 {fmtMoney(r.total, r.currency)} · {r.lineCount} {r.lineCount === 1 ? 'line' : 'lines'}
               </Text>
               {r.rejectComments && (
-                <Text size="sm" c="red.7">
+                <Text size="sm" c="var(--tt-danger)">
                   {r.rejectComments}
                 </Text>
               )}
@@ -115,7 +115,7 @@ export function ExpensesPage() {
                     <StatusBadge status={r.status} size="sm" />
                   </Table.Td>
                   <Table.Td>
-                    <Text size="sm" c={r.rejectComments ? 'red.7' : 'dimmed'} truncate maw={220}>
+                    <Text size="sm" c={r.rejectComments ? 'var(--tt-danger)' : 'dimmed'} truncate maw={220}>
                       {r.rejectComments ?? r.status.nextApprover ?? ''}
                     </Text>
                   </Table.Td>
@@ -125,7 +125,7 @@ export function ExpensesPage() {
                         {actionLabel(r)}
                       </Anchor>
                       {r.status.status === 'draft' && r.neverSubmitted && (
-                        <Anchor component="button" size="sm" c="red.7" onClick={() => remove.mutate(r.id)}>
+                        <Anchor component="button" size="sm" c="var(--tt-danger)" onClick={() => remove.mutate(r.id)}>
                           Delete
                         </Anchor>
                       )}

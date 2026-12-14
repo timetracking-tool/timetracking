@@ -183,7 +183,7 @@ function UserForm({ user }: { user?: UserDetail }) {
                   </Group>
                 )}
                 {user && user.routes.length > 0 && (
-                  <Text size="sm" c={user.active ? 'dimmed' : 'red.7'}>
+                  <Text size="sm" c={user.active ? 'dimmed' : 'var(--tt-danger)'}>
                     Approves on:{' '}
                     {user.routes.map((r, i) => (
                       <span key={`${r.projectId}${r.docType}`}>

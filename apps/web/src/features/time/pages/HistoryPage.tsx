@@ -72,7 +72,7 @@ export function HistoryPage() {
                 {t.customerName} · {fmtHours(t.totalHours)} h ({fmtHours(t.billableHours)} billable)
               </Text>
               {withNote(t) && (
-                <Text size="sm" c={t.status.status === 'rejected' ? 'red.7' : 'dimmed'} lineClamp={2}>
+                <Text size="sm" c={t.status.status === 'rejected' ? 'var(--tt-danger)' : 'dimmed'} lineClamp={2}>
                   {withNote(t)}
                 </Text>
               )}
@@ -116,7 +116,7 @@ export function HistoryPage() {
                     <StatusBadge status={t.status} size="sm" />
                   </Table.Td>
                   <Table.Td maw={260}>
-                    <Text size="sm" c={t.status.status === 'rejected' ? 'red.7' : 'dimmed'} truncate>
+                    <Text size="sm" c={t.status.status === 'rejected' ? 'var(--tt-danger)' : 'dimmed'} truncate>
                       {withNote(t)}
                     </Text>
                   </Table.Td>

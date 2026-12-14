@@ -14,8 +14,8 @@ import type { DocStatus, StatusInfo } from '@timetrax/shared';
 const STYLE: Record<DocStatus, { label: string; color: string; Icon: typeof IconPencil; variant?: string }> = {
   notStarted: { label: 'Not started', color: 'gray', Icon: IconCircleDashed, variant: 'outline' },
   draft: { label: 'Draft', color: 'gray', Icon: IconPencil },
-  submitted: { label: 'Submitted', color: 'trax', Icon: IconSend },
-  inApproval: { label: 'In approval', color: 'indigo', Icon: IconRoute },
+  submitted: { label: 'Submitted', color: 'blue', Icon: IconSend },
+  inApproval: { label: 'In approval', color: 'grape', Icon: IconRoute },
   approved: { label: 'Approved', color: 'green', Icon: IconCircleCheck },
   rejected: { label: 'Rejected', color: 'red', Icon: IconArrowBackUp },
 };

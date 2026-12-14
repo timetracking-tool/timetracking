@@ -347,7 +347,7 @@ function Editor({ report }: { report: ExpenseReport }) {
             Goes to: {report.route.length ? report.route.map((r) => r.name).join(' → ') : 'no approver set. Contact your admin.'}
           </Text>
           {hints.map((h) => (
-            <Text key={h} size="sm" c="orange.8">
+            <Text key={h} size="sm" c="var(--tt-warning)">
               ⚠ {h}
             </Text>
           ))}

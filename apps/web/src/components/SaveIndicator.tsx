@@ -26,7 +26,7 @@ export function SaveIndicator({ state }: { state: SaveState }) {
     return (
       <Group gap={6} aria-live="assertive">
         <IconAlertTriangle size={16} color="var(--mantine-color-red-7)" />
-        <Text size="sm" c="red.7">
+        <Text size="sm" c="var(--tt-danger)">
           Not saved: {state.message}
         </Text>
       </Group>

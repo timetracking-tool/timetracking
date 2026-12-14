@@ -51,7 +51,7 @@ export function HomePage() {
           due {fmtShort(home.dueDate)}
         </Text>
       </Group>
-      <Progress value={Math.min(100, (home.totalHours / home.expectedHours) * 100)} size="lg" aria-label="Hours this week" />
+      <Progress value={Math.min(100, (home.totalHours / home.expectedHours) * 100)} size="lg" aria-label="Hours this week" styles={{ section: { backgroundImage: 'var(--tt-gradient)', backgroundSize: '100% 100%' } }} />
       <Text size="sm" mt="xs" c="dimmed">
         {toGo > 0 ? `${fmtHours(toGo)} h to go` : 'Expected hours reached'}
         {emptyWeekdays.length > 0 && ` · ${emptyWeekdays.map((d) => fmtWeekday(d.date)).join(', ')} ${emptyWeekdays.length === 1 ? 'is' : 'are'} empty`}
@@ -59,7 +59,7 @@ export function HomePage() {
       <SimpleGrid cols={7} spacing={4} mt="md">
         {home.days.map((d) => (
           <Stack key={d.date} gap={0} align="center">
-            <Text size="xs" c={d.date === today ? 'trax.7' : 'dimmed'} fw={d.date === today ? 700 : 500}>
+            <Text size="xs" c={d.date === today ? 'anchor' : 'dimmed'} fw={d.date === today ? 700 : 500}>
               {fmtWeekday(d.date).slice(0, 2)}
             </Text>
             <Text size="sm" fw={600} className="num">
@@ -69,7 +69,7 @@ export function HomePage() {
         ))}
       </SimpleGrid>
       <SimpleGrid mt="md" cols={{ base: 1, xs: 2 }} spacing="sm">
-        <Button component={Link} to={`/time/${home.weekStart}?day=${today}`} leftSection={<IconPlus size={18} />}>
+        <Button component={Link} to={`/time/${home.weekStart}?day=${today}`} variant="gradient" leftSection={<IconPlus size={18} />}>
           Log time for today
         </Button>
         <Button component={Link} to={`/time/${home.weekStart}/projects`} variant="default" leftSection={<IconListCheck size={18} />}>
@@ -153,7 +153,7 @@ export function HomePage() {
                 )}
                 {p.statusReport && (
                   <Row label="Status report" to={`/status/${p.projectId}/${home.weekStart}`}>
-                    <Text size="sm" c={p.statusReport === 'done' ? 'green.8' : 'orange.8'} fw={500}>
+                    <Text size="sm" c={p.statusReport === 'done' ? 'var(--tt-success)' : 'var(--tt-warning)'} fw={500}>
                       {p.statusReport === 'done' ? 'Done' : `Due ${fmtShort(home.weekEnd)}`}
                     </Text>
                   </Row>
