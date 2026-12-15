@@ -68,7 +68,7 @@ export function NewExpensePage() {
               Cancel
             </Button>
             <Button onClick={() => create.mutate()} loading={create.isPending} disabled={!projectId || !description.trim() || !currency}>
-              Create report
+              Create
             </Button>
           </Group>
         </Stack>
