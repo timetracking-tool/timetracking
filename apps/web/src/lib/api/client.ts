@@ -1,5 +1,5 @@
 import type { ZodType } from 'zod';
-import { getToken, signOutLocally } from '../auth-token';
+import { notifyUnauthorized } from '../auth-events';
 
 export type ApiErrorKind = 'validation' | 'conflict' | 'forbidden' | 'notFound' | 'unauthorized' | 'offline' | 'server';
 
@@ -32,9 +32,8 @@ interface RequestOptions<T> {
 }
 
 async function send(path: string, method: string, body: unknown, accept: string): Promise<Response> {
-  const headers: Record<string, string> = { accept };
-  const token = getToken();
-  if (token) headers.authorization = `Bearer ${token}`;
+  // The API refuses writes without this header (CSRF check for the session cookie).
+  const headers: Record<string, string> = { accept, 'x-requested-with': 'timetrax' };
   const form = body instanceof FormData;
   if (body !== undefined && !form) headers['content-type'] = 'application/json';
 
@@ -45,7 +44,7 @@ async function send(path: string, method: string, body: unknown, accept: string)
     throw new ApiError('offline', 0, "You're offline or the server can't be reached. Try again.");
   }
 
-  if (res.status === 401 && token) signOutLocally('expired');
+  if (res.status === 401) notifyUnauthorized();
   if (!res.ok) {
     const problem = (await res.json().catch(() => ({}))) as { title?: string; errors?: { path: string; message: string }[] };
     throw new ApiError(kindOf(res.status), res.status, problem.title ?? 'Something went wrong. Try again.', problem.errors);
@@ -53,7 +52,7 @@ async function send(path: string, method: string, body: unknown, accept: string)
   return res;
 }
 
-/** A file from the API (needs the auth header, so it can't be a plain link). */
+/** A file from the API, as a blob. */
 export async function apiBlob(path: string): Promise<Blob> {
   return (await send(path, 'GET', undefined, '*/*')).blob();
 }

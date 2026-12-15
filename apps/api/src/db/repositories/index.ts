@@ -24,6 +24,8 @@ import type {
 
 export abstract class UsersRepository {
   abstract findById(id: string): Promise<UserMaster | undefined>;
+  /** Case-insensitive, ignoring surrounding spaces. Sign-in matches on this. */
+  abstract findByEmail(email: string): Promise<UserMaster[]>;
   abstract findAll(): Promise<UserMaster[]>;
   abstract update(id: string, patch: Partial<UserMaster>): Promise<void>;
   abstract insert(row: UserMaster): Promise<void>;

@@ -80,7 +80,7 @@ export function AppLayout() {
                   Profile
                 </Menu.Item>
                 <Menu.Divider />
-                <Menu.Item leftSection={<IconLogout size={16} />} onClick={signOut}>
+                <Menu.Item leftSection={<IconLogout size={16} />} onClick={() => void signOut()}>
                   Sign out
                 </Menu.Item>
               </Menu.Dropdown>

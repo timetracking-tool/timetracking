@@ -1,9 +1,9 @@
 import { Alert, Button, Card, Center, Divider, Stack, Text, Title, UnstyledButton, Group } from '@mantine/core';
-import { IconBuildingSkyscraper, IconChevronRight } from '@tabler/icons-react';
+import { IconBrandGoogle, IconChevronRight } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { devPersona } from '@timetrax/shared';
+import { authConfig, devPersona } from '@timetrax/shared';
 import { useState } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { OnIndusLogo } from '@/components/Brand';
 import { api, ApiError } from '@/lib/api/client';
@@ -13,16 +13,35 @@ const REASONS: Record<string, string> = {
   expired: 'Session expired. Sign in again.',
 };
 
-/** A1: company SSO (not wired yet) plus dev personas against the in-memory API. */
+/** Google sign-in failures, from /signin?error=… */
+const GOOGLE_ERRORS: Record<string, string> = {
+  cancelled: 'Sign-in cancelled.',
+  domain: 'Use your company Google account.',
+  'not-set-up': "Your account isn't set up in Timetrax yet. Contact an administrator.",
+  ended: 'Your Timetrax access has ended.',
+  duplicate: 'More than one Timetrax account uses this email. Contact an administrator.',
+  'sso-off': "Google sign-in isn't configured.",
+  failed: "Couldn't sign in with Google. Try again.",
+};
+
+/** A1: Google Workspace sign-in, plus sample personas in development. */
 export function SignInPage() {
-  const { signedIn, signInAs, signOutReason } = useSession();
+  const { signedIn, loading, signInAs, signInWithGoogle, signOutReason } = useSession();
   const location = useLocation();
+  const [params] = useSearchParams();
   const from = (location.state as { from?: string } | null)?.from ?? '/';
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState<string>();
-  const personas = useQuery({ queryKey: ['devPersonas'], queryFn: () => api('/auth/dev-users', { schema: z.array(devPersona) }) });
+  const config = useQuery({ queryKey: ['authConfig'], queryFn: () => api('/auth/config', { schema: authConfig }) });
+  const personas = useQuery({
+    queryKey: ['devPersonas'],
+    queryFn: () => api('/auth/dev-users', { schema: z.array(devPersona) }),
+    enabled: !!config.data?.dev,
+  });
+  const googleError = params.get('error');
 
   if (signedIn) return <Navigate to={from} replace />;
+  if (loading) return null;
 
   const signIn = async (userId: string) => {
     setBusy(userId);
@@ -50,9 +69,10 @@ export function SignInPage() {
             </Text>
           </Stack>
           {signOutReason && REASONS[signOutReason] && <Alert color="orange">{REASONS[signOutReason]}</Alert>}
+          {googleError && <Alert color="red">{GOOGLE_ERRORS[googleError] ?? GOOGLE_ERRORS.failed}</Alert>}
           {error && <Alert color="red">{error}</Alert>}
-          <Button size="md" leftSection={<IconBuildingSkyscraper size={18} />} disabled title="Available after SSO setup">
-            Sign in with company account
+          <Button size="md" leftSection={<IconBrandGoogle size={18} />} disabled={!config.data?.google || !!busy} onClick={() => signInWithGoogle(from)}>
+            Sign in with Google
           </Button>
           {personas.data && personas.data.length > 0 && (
             <>
@@ -82,7 +102,7 @@ export function SignInPage() {
               </Stack>
             </>
           )}
-          {personas.isError && (
+          {config.isError && (
             <Text size="xs" c="dimmed" ta="center">
               The API isn't reachable. Start it with npm run dev.
             </Text>

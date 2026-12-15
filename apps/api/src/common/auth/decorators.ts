@@ -14,6 +14,7 @@ export const RequireCapability = (capability: Capability) => SetMetadata(REQUIRE
 export interface RequestWithUser {
   user: UserMaster;
   capabilities: Capability[];
+  method: string;
   headers: Record<string, string | undefined>;
 }
 

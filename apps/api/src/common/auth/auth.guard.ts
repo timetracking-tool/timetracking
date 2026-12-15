@@ -4,7 +4,11 @@ import type { Capability } from '@timetrax/shared';
 import { UsersRepository } from '../../db/repositories';
 import { AccessService } from './access.service';
 import { IS_PUBLIC, REQUIRED_CAPABILITY, RequestWithUser } from './decorators';
-import { readDevToken } from './dev-token';
+import { parseCookies, readSession, SESSION_COOKIE } from './session';
+
+/** Cookie sign-in needs a CSRF check: other sites can't add custom headers without passing CORS. */
+export const CSRF_HEADER = 'x-requested-with';
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -16,11 +20,13 @@ export class AuthGuard implements CanActivate {
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const targets = [ctx.getHandler(), ctx.getClass()];
+    const req = ctx.switchToHttp().getRequest<RequestWithUser>();
+    if (!SAFE_METHODS.has(req.method) && req.headers[CSRF_HEADER] !== 'timetrax') {
+      throw new ForbiddenException('Request blocked.');
+    }
     if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, targets)) return true;
 
-    const req = ctx.switchToHttp().getRequest<RequestWithUser>();
-    const token = req.headers.authorization?.replace(/^Bearer\s+/i, '') ?? '';
-    const userId = readDevToken(token);
+    const userId = readSession(parseCookies(req.headers.cookie)[SESSION_COOKIE]);
     const user = userId ? await this.users.findById(userId) : undefined;
     if (!user) throw new UnauthorizedException('Sign in to continue.');
     if (user.usr_Status !== 'Active') throw new UnauthorizedException('Your Timetrax access has ended.');

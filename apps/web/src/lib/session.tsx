@@ -1,55 +1,88 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Capability, me as meSchema, Me } from '@timetrax/shared';
-import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api } from './api/client';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { api, ApiError } from './api/client';
 import { keys } from './api/keys';
-import { getToken, onSignedOut, setToken, signOutLocally } from './auth-token';
+import { onUnauthorized } from './auth-events';
 
 interface Session {
   signedIn: boolean;
   me: Me | undefined;
+  /** First /me check still running. */
   loading: boolean;
   signOutReason: string | undefined;
   signInAs: (userId: string) => Promise<void>;
-  signOut: () => void;
+  /** Full-page redirect to Google; comes back to `returnTo`. */
+  signInWithGoogle: (returnTo: string) => void;
+  signOut: () => Promise<void>;
 }
 
 const SessionContext = createContext<Session | null>(null);
 
+/** /me decides whether there's a session: the cookie itself is httpOnly. */
+async function fetchMe(): Promise<Me | null> {
+  try {
+    return await api<Me>('/me', { schema: meSchema });
+  } catch (e) {
+    if (e instanceof ApiError && e.kind === 'unauthorized') return null;
+    throw e;
+  }
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
-  const [signedIn, setSignedIn] = useState(() => !!getToken());
   const [signOutReason, setSignOutReason] = useState<string>();
+  const meQuery = useQuery({ queryKey: keys.me, queryFn: fetchMe, staleTime: 5 * 60_000, retry: false });
+  const signedIn = !!meQuery.data;
+  const signedInRef = useRef(signedIn);
+  signedInRef.current = signedIn;
+
+  // Drop everything but /me, then mark signed out.
+  const clearSession = useCallback(() => {
+    queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== keys.me[0] });
+    queryClient.setQueryData(keys.me, null);
+  }, [queryClient]);
 
   useEffect(
     () =>
-      onSignedOut((reason) => {
-        setSignedIn(false);
-        setSignOutReason(reason);
-        queryClient.clear();
+      onUnauthorized(() => {
+        if (!signedInRef.current) return;
+        setSignOutReason('expired');
+        clearSession();
       }),
+    [clearSession],
+  );
+
+  const signInAs = useCallback(
+    async (userId: string) => {
+      await api('/auth/dev-login', { method: 'POST', body: { userId } });
+      setSignOutReason(undefined);
+      await queryClient.invalidateQueries({ queryKey: keys.me });
+    },
     [queryClient],
   );
 
-  const meQuery = useQuery({
-    queryKey: keys.me,
-    queryFn: () => api<Me>('/me', { schema: meSchema }),
-    enabled: signedIn,
-    staleTime: 5 * 60_000,
-  });
-
-  const signInAs = useCallback(async (userId: string) => {
-    const { token } = await api<{ token: string }>('/auth/dev-login', { method: 'POST', body: { userId } });
-    setToken(token);
-    setSignOutReason(undefined);
-    setSignedIn(true);
+  const signInWithGoogle = useCallback((returnTo: string) => {
+    window.location.assign(`/api/auth/google/start?returnTo=${encodeURIComponent(returnTo)}`);
   }, []);
 
-  const signOut = useCallback(() => signOutLocally(), []);
+  const signOut = useCallback(async () => {
+    await api('/auth/sign-out', { method: 'POST' }).catch(() => undefined);
+    setSignOutReason(undefined);
+    clearSession();
+  }, [clearSession]);
 
   const value = useMemo<Session>(
-    () => ({ signedIn, me: meQuery.data, loading: signedIn && meQuery.isPending, signOutReason, signInAs, signOut }),
-    [signedIn, meQuery.data, meQuery.isPending, signOutReason, signInAs, signOut],
+    () => ({
+      signedIn,
+      me: meQuery.data ?? undefined,
+      loading: meQuery.isPending,
+      signOutReason,
+      signInAs,
+      signInWithGoogle,
+      signOut,
+    }),
+    [signedIn, meQuery.data, meQuery.isPending, signOutReason, signInAs, signInWithGoogle, signOut],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

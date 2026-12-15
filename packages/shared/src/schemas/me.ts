@@ -23,12 +23,17 @@ export const me = z.object({
 });
 export type Me = z.infer<typeof me>;
 
-/** Dev-only sign-in until SSO is wired. */
+/** Which sign-in methods the API offers. */
+export const authConfig = z.object({
+  google: z.boolean(),
+  /** Development personas; never in production. */
+  dev: z.boolean(),
+});
+export type AuthConfig = z.infer<typeof authConfig>;
+
+/** Development-only sign-in as a sample persona. */
 export const devLoginRequest = z.object({ userId: z.string().min(1) });
 export type DevLoginRequest = z.infer<typeof devLoginRequest>;
-
-export const devLoginResponse = z.object({ token: z.string() });
-export type DevLoginResponse = z.infer<typeof devLoginResponse>;
 
 export const devPersona = z.object({
   userId: z.string(),

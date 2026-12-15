@@ -40,6 +40,10 @@ export class MemoryUsersRepository extends UsersRepository {
     const row = this.db.tables.UserMaster.find((u) => u.usr_ID === id);
     return row && { ...row };
   }
+  async findByEmail(email: string) {
+    const wanted = email.trim().toLowerCase();
+    return copy(this.db.tables.UserMaster.filter((u) => u.usr_Email?.trim().toLowerCase() === wanted));
+  }
   async findAll() {
     return copy(this.db.tables.UserMaster);
   }

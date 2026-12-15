@@ -86,10 +86,30 @@ Parts of this are inferred, because the ASP source wasn't available. Inferred lo
 
 1. Implement the abstract classes in `apps/api/src/db/repositories` against SQL Server, for example with Kysely and the `tables.ts` types.
 2. Bind them in `apps/api/src/db/database.module.ts` (for example when `DATA_SOURCE=mssql`).
-3. Replace dev sign-in (`auth` module, `dev.<id>` tokens) with company SSO. Dev sign-in is disabled when `NODE_ENV=production`.
 
 Services and controllers don't change. Point the app at a **non-production copy** first; schema changes go in reviewed migration scripts.
 
+## Sign-in
+
+Staff and contractors sign in with their company **Google Workspace** account. There are no Timetrax passwords.
+
+| Step | What happens |
+|---|---|
+| 1 | "Sign in with Google" sends the browser to `/api/auth/google/start`, which redirects to Google (authorization code + PKCE, state and nonce kept in a signed, short-lived cookie). |
+| 2 | Google returns to `/api/auth/google/callback`. The API exchanges the code (the client secret stays on the server) and checks the ID token: issuer, audience, expiry, nonce, verified email, and a Workspace domain from `GOOGLE_ALLOWED_DOMAINS`. |
+| 3 | The email is matched to `UserMaster.usr_Email` (case-insensitive) on exactly one **Active** user. No match, an inactive user or two active users with the same email are refused with a message. |
+| 4 | The API sets an httpOnly session cookie (`tt_session`, signed with `SESSION_SECRET`, `SESSION_HOURS` long). Writes also need the `X-Requested-With: timetrax` header, as a CSRF check. |
+
+**Setting up Google** (Workspace admin):
+
+1. In a Google Cloud project owned by the company, set the OAuth consent screen to **Internal**.
+2. Create an OAuth client of type **Web application**. Authorized redirect URI: `http://localhost:5173/api/auth/google/callback` for development, and `https://<app host>/api/auth/google/callback` in production.
+3. Put the client ID, client secret and the Workspace domain(s) in `apps/api/.env` (see `.env.example`). Never commit them.
+
+Google sign-in stays off until all three are set. Users are added by an admin first, with their company email. With sample data, add yourself under Admin → Users to test.
+
+**Development personas** (Resource 1, Approver A, Admin 1) sign in without Google. They're disabled when `NODE_ENV=production`, where `SESSION_SECRET` is also required.
+
 ## Configuration
 
-Copy `apps/api/.env.example` to `apps/api/.env` to change the port, the CORS origin or the data source.
+Copy `apps/api/.env.example` to `apps/api/.env` to change the port, the CORS origin, the data source, or to set up Google sign-in.

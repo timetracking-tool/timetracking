@@ -41,13 +41,13 @@ function RequireAuth() {
     if (theme) setColorScheme(theme);
   }, [theme, setColorScheme]);
 
-  if (!signedIn) return <Navigate to="/signin" replace state={{ from: location.pathname + location.search }} />;
-  if (loading || !me)
+  if (loading)
     return (
       <Center mih="100dvh">
         <Loader />
       </Center>
     );
+  if (!signedIn || !me) return <Navigate to="/signin" replace state={{ from: location.pathname + location.search }} />;
   return <Outlet />;
 }
 
