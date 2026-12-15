@@ -37,9 +37,14 @@ function RequireAuth() {
   const location = useLocation();
   const { setColorScheme } = useMantineColorScheme();
   const theme = me?.preferences.theme;
+  const density = me?.preferences.density;
   useEffect(() => {
     if (theme) setColorScheme(theme);
   }, [theme, setColorScheme]);
+  // global.css reads this attribute (NF-20).
+  useEffect(() => {
+    document.documentElement.dataset.density = density ?? 'comfortable';
+  }, [density]);
 
   if (loading)
     return (

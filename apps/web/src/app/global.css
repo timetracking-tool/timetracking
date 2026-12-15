@@ -14,6 +14,8 @@
   --tt-danger: var(--mantine-color-red-7);
   --tt-warning: var(--mantine-color-orange-8);
   --tt-success: var(--mantine-color-green-8);
+  /* Time grid cell height; tighter with compact density. */
+  --tt-cell-h: 34px;
 }
 
 :root[data-mantine-color-scheme='dark'] {
@@ -86,6 +88,41 @@ body {
 :root[data-mantine-color-scheme='dark'] .tt-logo-tile {
   background: #fff;
   padding: var(--tt-logo-pad, 3px);
+}
+
+/*
+ * Compact density (NF-20, Profile → Density). Tablet and desktop only: phones keep
+ * full-size touch targets. Spacing tokens shrink, so cards, stacks and tables tighten.
+ */
+@media (min-width: 48em) {
+  :root[data-density='compact'] {
+    --mantine-spacing-xs: 6px;
+    --mantine-spacing-sm: 8px;
+    --mantine-spacing-md: 12px;
+    --mantine-spacing-lg: 14px;
+    --mantine-spacing-xl: 22px;
+    --tt-cell-h: 28px;
+  }
+
+  :root[data-density='compact'] .mantine-Input-wrapper {
+    --input-height-xs: 26px;
+    --input-height-sm: 30px;
+    --input-height-md: 34px;
+  }
+
+  :root[data-density='compact'] .mantine-Button-root {
+    --button-height-xs: 26px;
+    --button-height-sm: 30px;
+    --button-height-md: 34px;
+  }
+
+  :root[data-density='compact'] .mantine-SegmentedControl-label {
+    padding-block: 3px;
+  }
+
+  :root[data-density='compact'] .mantine-AppShell-navbar .mantine-NavLink-root {
+    padding-block: 5px;
+  }
 }
 
 /* Hours and money line up in columns. */

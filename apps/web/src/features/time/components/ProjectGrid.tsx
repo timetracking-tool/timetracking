@@ -100,7 +100,7 @@ function CellInput(props: {
         onClick={() => handlers.onOpen(target)}
         onFocus={() => handlers.onFocusCell?.(target)}
         className="num"
-        style={{ ...markStyle, position: 'relative', width: '100%', height: 34, textAlign: 'center', color: editable ? undefined : 'var(--tt-muted)' }}
+        style={{ ...markStyle, position: 'relative', width: '100%', height: 'var(--tt-cell-h)', textAlign: 'center', color: editable ? undefined : 'var(--tt-muted)' }}
       >
         {total ? fmtHours(total) : '·'}
         {markers}
@@ -134,7 +134,7 @@ function CellInput(props: {
         className="num"
         style={{
           width: '100%',
-          height: 34,
+          height: 'var(--tt-cell-h)',
           textAlign: 'center',
           border: `1px solid ${invalid ? 'var(--mantine-color-red-7)' : 'transparent'}`,
           borderRadius: 6,

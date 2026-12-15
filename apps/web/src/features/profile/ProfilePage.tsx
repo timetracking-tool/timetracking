@@ -67,7 +67,7 @@ export function ProfilePage() {
                 ]}
               />
             </Pref>
-            <Pref label="Density">
+            <Pref label="Density" note="Note: Compact applies on tablets and desktops.">
               <SegmentedControl
                 value={me.preferences.density}
                 onChange={(v) => set('density', v as Preferences['density'])}
@@ -107,12 +107,19 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Pref({ label, children }: { label: string; children: React.ReactNode }) {
+function Pref({ label, note, children }: { label: string; note?: string; children: React.ReactNode }) {
   return (
     <Group justify="space-between" wrap="wrap" gap="xs">
-      <Text size="sm" fw={500}>
-        {label}
-      </Text>
+      <Stack gap={0}>
+        <Text size="sm" fw={500}>
+          {label}
+        </Text>
+        {note && (
+          <Text size="xs" c="dimmed">
+            {note}
+          </Text>
+        )}
+      </Stack>
       {children}
     </Group>
   );
