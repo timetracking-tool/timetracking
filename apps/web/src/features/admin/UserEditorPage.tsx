@@ -178,7 +178,7 @@ function UserForm({ user }: { user?: UserDetail }) {
                       )}
                     </Group>
                     <Button size="xs" variant="subtle" color={user.active ? 'red' : undefined} onClick={() => setStatusOpen(true)}>
-                      {user.active ? 'Deactivate…' : 'Reactivate'}
+                      {user.active ? 'Deactivate' : 'Reactivate'}
                     </Button>
                   </Group>
                 )}

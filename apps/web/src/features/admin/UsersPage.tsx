@@ -112,7 +112,7 @@ export function UsersPage() {
                         Edit
                       </Button>
                       <Button size="xs" variant="subtle" color={u.active ? 'red' : undefined} onClick={() => setChanging(u)}>
-                        {u.active ? 'Deactivate…' : 'Reactivate'}
+                        {u.active ? 'Deactivate' : 'Reactivate'}
                       </Button>
                     </Group>
                   </Table.Td>

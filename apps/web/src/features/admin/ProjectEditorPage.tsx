@@ -328,7 +328,7 @@ function ArchiveCard({ project }: { project: ProjectDetail }) {
       <Stack gap="sm">
         {project.active ? (
           <Button variant="default" color="orange" onClick={() => setConfirm('archive')}>
-            Archive…
+            Archive
           </Button>
         ) : (
           <Button variant="default" onClick={() => status.mutate(true)} loading={status.isPending}>
@@ -338,7 +338,7 @@ function ArchiveCard({ project }: { project: ProjectDetail }) {
         <Tooltip label={`In use (${usedBy.join(', ')}). Archive instead.`} disabled={project.canDelete} multiline w={240}>
           <div>
             <Button variant="subtle" color="red" fullWidth disabled={!project.canDelete} onClick={() => setConfirm('delete')}>
-              Delete…
+              Delete
             </Button>
           </div>
         </Tooltip>
