@@ -12,7 +12,7 @@ import { fmtDayLong, fmtHours, fmtWeek, fmtWeekday, plural } from '@/lib/format'
 import { useIsDesktop, useIsPhone } from '@/lib/responsive';
 import { CellPanel } from '../components/CellPanel';
 import { EntrySheet, EntryTarget } from '../components/EntryEditor';
-import { copyFromLeft, DayTotalsCard, GridHandlers, gridKeyDown, ProjectCard } from '../components/ProjectGrid';
+import { DayTotalsCard, GridArea, GridHandlers, ProjectCard } from '../components/ProjectGrid';
 import { cellTotal, dayTotals, getCell, isEditable, projectTotal, rowTotal, setCell, typedHoursPatch, weekTotals } from '../model/grid';
 import { useWeekEditor, WeekEditor } from '../useWeekEditor';
 import { applyEntry } from './WeekPage';
@@ -80,7 +80,6 @@ function DesktopEntry({ editor, picked, others, weekStart, setTarget, goSubmit, 
     onOpen: setTarget,
     onFocusCell: setPanelCell,
   };
-  const copyLeft = (el: HTMLElement) => copyFromLeft(view.projects, view.days, el, editor.setCell);
   let offset = 0;
 
   return (
@@ -109,14 +108,14 @@ function DesktopEntry({ editor, picked, others, weekStart, setTarget, goSubmit, 
       </Group>
       <Grid gutter="md">
         <Grid.Col span={wide ? 9 : 12}>
-          <Stack gap="md" onKeyDown={(e) => gridKeyDown(e, handlers, copyLeft)}>
+          <GridArea projects={view.projects} days={view.days} setCell={editor.setCell} handlers={handlers}>
             {picked.map((p) => {
               const rowOffset = offset;
               offset += p.tasks.length;
               return <ProjectCard key={p.projectId} project={p} days={view.days} rowOffset={rowOffset} handlers={handlers} collapsible={false} foldLeave />;
             })}
             <DayTotalsCard projects={view.projects} days={view.days} lockedRows={others} />
-          </Stack>
+          </GridArea>
         </Grid.Col>
         <Grid.Col span={wide ? 3 : 12}>
           <Box pos="sticky" top={80}>

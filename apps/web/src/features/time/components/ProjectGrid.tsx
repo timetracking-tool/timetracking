@@ -1,7 +1,7 @@
-import { ActionIcon, Alert, Anchor, Badge, Box, Card, Collapse, Group, Table, Text, Tooltip, UnstyledButton } from '@mantine/core';
+import { ActionIcon, Alert, Anchor, Badge, Box, Card, Collapse, Group, Stack, Table, Text, Tooltip, UnstyledButton } from '@mantine/core';
 import { IconChevronDown, IconChevronRight, IconLock } from '@tabler/icons-react';
 import { isWeekend, ProjectWeek, todayIso } from '@timetrax/shared';
-import { KeyboardEvent, ReactNode, useEffect, useState } from 'react';
+import { ClipboardEvent, createContext, KeyboardEvent, MouseEvent, ReactNode, useContext, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { StatusBadge } from '@/components/StatusBadge';
 import { fmtDay, fmtDom, fmtHours, fmtShort, fmtWeekday } from '@/lib/format';
@@ -15,6 +15,7 @@ import {
   isSplit,
   projectTotal,
   rowTotal,
+  typedHoursPatch,
 } from '../model/grid';
 import type { EntryTarget } from './EntryEditor';
 
@@ -48,6 +49,14 @@ function CellInput(props: {
   const [text, setText] = useState(total ? String(total) : '');
   const [focused, setFocused] = useState(false);
   const [invalid, setInvalid] = useState(false);
+  const marks = useContext(GridMarks);
+  const key = `${projectId}:${taskId}:${date}`;
+  const markStyle = {
+    background: marks.selected.has(key) ? 'var(--mantine-color-trax-light)' : undefined,
+    outline: marks.copied === key ? '1.5px dashed var(--mantine-color-trax-6)' : undefined,
+    outlineOffset: -2,
+    borderRadius: 6,
+  };
 
   // Follow outside changes (Ctrl+D, side panel) even while focused, but keep what is being typed ("1." while total is 1).
   useEffect(() => {
@@ -80,6 +89,7 @@ function CellInput(props: {
     'data-project': projectId,
     'data-task': taskId,
     'data-date': date,
+    'data-leave': isLeave ? '1' : '0',
     'aria-label': label,
   };
 
@@ -90,7 +100,7 @@ function CellInput(props: {
         onClick={() => handlers.onOpen(target)}
         onFocus={() => handlers.onFocusCell?.(target)}
         className="num"
-        style={{ position: 'relative', width: '100%', height: 34, borderRadius: 6, textAlign: 'center', color: editable ? undefined : 'var(--tt-muted)' }}
+        style={{ ...markStyle, position: 'relative', width: '100%', height: 34, textAlign: 'center', color: editable ? undefined : 'var(--tt-muted)' }}
       >
         {total ? fmtHours(total) : '·'}
         {markers}
@@ -99,7 +109,7 @@ function CellInput(props: {
   }
 
   return (
-    <Box style={{ position: 'relative' }}>
+    <Box style={{ ...markStyle, position: 'relative' }}>
       <input
         {...common}
         inputMode="decimal"
@@ -188,6 +198,133 @@ export function gridKeyDown(e: KeyboardEvent<HTMLElement>, handlers: GridHandler
     e.preventDefault();
     copyLeft(el);
   }
+}
+
+type SetCell = (projectId: number, taskId: number, date: string, patch: Partial<CellValue>) => void;
+interface CellRef {
+  projectId: number;
+  taskId: number;
+  date: string;
+  isLeave: boolean;
+}
+interface Clip {
+  from: CellRef;
+  value: CellValue;
+  /** Text put on the system clipboard; a paste with other text is treated as typed hours. */
+  text: string;
+  /** The system clipboard couldn't be written, so any paste uses this cell. */
+  anyText: boolean;
+}
+
+const keyOf = (c: CellRef) => `${c.projectId}:${c.taskId}:${c.date}`;
+const refOf = (target: EventTarget | null): CellRef | null => {
+  const el = target instanceof HTMLElement ? target.closest<HTMLElement>('[data-date]') : null;
+  if (!el?.dataset.date) return null;
+  return { projectId: Number(el.dataset.project), taskId: Number(el.dataset.task), date: el.dataset.date, isLeave: el.dataset.leave === '1' };
+};
+
+/** Cells picked with Ctrl+click and the copied cell, for highlighting. */
+const GridMarks = createContext<{ selected: Set<string>; copied: string | null }>({ selected: new Set(), copied: null });
+
+/**
+ * Wraps the time grid: arrows, Enter, Ctrl+D, and Ctrl+C / Ctrl+V like a spreadsheet.
+ * Ctrl+click picks several cells; one Ctrl+V fills them all. Esc clears.
+ */
+export function GridArea({
+  projects,
+  days,
+  setCell,
+  handlers,
+  children,
+}: {
+  projects: ProjectWeek[];
+  days: string[];
+  setCell: SetCell;
+  handlers: GridHandlers;
+  children: ReactNode;
+}) {
+  const [clip, setClip] = useState<Clip | null>(null);
+  const [selected, setSelected] = useState<Map<string, CellRef>>(new Map());
+
+  const copy = (from: CellRef) => {
+    const project = projects.find((p) => p.projectId === from.projectId);
+    if (!project) return;
+    const value = getCell(project.cells, from.taskId, from.date);
+    const next: Clip = { from, value, text: String(cellTotal(value)), anyText: !navigator.clipboard };
+    setClip(next);
+    navigator.clipboard?.writeText(next.text).catch(() => setClip({ ...next, anyText: true }));
+  };
+
+  const paste = (focused: CellRef, source: { value: CellValue; isLeave: boolean } | { hours: number }) => {
+    const targets = new Map(selected).set(keyOf(focused), focused);
+    for (const t of targets.values()) {
+      const project = projects.find((p) => p.projectId === t.projectId);
+      if (!project || !isEditable(project)) continue;
+      // Same kind of row: the whole cell (split and descriptions). Work ↔ leave rows: hours only.
+      const patch =
+        'hours' in source ? typedHoursPatch(source.hours, t.isLeave)
+        : source.isLeave === t.isLeave ? source.value
+        : typedHoursPatch(cellTotal(source.value), t.isLeave);
+      setCell(t.projectId, t.taskId, t.date, patch);
+    }
+    setSelected(new Map());
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const ref = refOf(e.target);
+    const mod = (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey;
+    const k = e.key.toLowerCase();
+    if (ref && mod && k === 'c') {
+      e.preventDefault();
+      copy(ref);
+    } else if (ref && mod && k === 'v' && !(e.target instanceof HTMLInputElement)) {
+      // Locked and split cells are buttons and get no paste event; use the copied cell.
+      e.preventDefault();
+      if (clip) paste(ref, { value: clip.value, isLeave: clip.from.isLeave });
+    } else if (e.key === 'Escape' && (clip || selected.size)) {
+      setClip(null);
+      setSelected(new Map());
+    } else {
+      gridKeyDown(e, handlers, (el) => copyFromLeft(projects, days, el, setCell));
+    }
+  };
+
+  const onPaste = (e: ClipboardEvent<HTMLDivElement>) => {
+    const ref = refOf(e.target);
+    if (!ref) return;
+    const text = e.clipboardData.getData('text/plain').trim();
+    if (clip && (clip.anyText || text === clip.text)) {
+      e.preventDefault();
+      paste(ref, { value: clip.value, isLeave: clip.from.isLeave });
+      return;
+    }
+    const hours = text ? parseHours(text) : null;
+    if (hours !== null) {
+      e.preventDefault();
+      paste(ref, { hours });
+    }
+  };
+
+  const onMouseDown = (e: MouseEvent<HTMLDivElement>) => {
+    const ref = refOf(e.target);
+    if (ref && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault(); // keep focus where it is
+      setSelected((m) => {
+        const next = new Map(m);
+        if (next.has(keyOf(ref))) next.delete(keyOf(ref));
+        else next.set(keyOf(ref), ref);
+        return next;
+      });
+    } else if (selected.size) setSelected(new Map());
+  };
+
+  return (
+    <GridMarks.Provider value={{ selected: new Set(selected.keys()), copied: clip ? keyOf(clip.from) : null }}>
+      <Stack gap="md" onKeyDown={onKeyDown} onPaste={onPaste} onMouseDown={onMouseDown}>
+        {children}
+      </Stack>
+    </GridMarks.Provider>
+  );
 }
 
 interface ProjectCardProps {
@@ -409,7 +546,7 @@ export function DayTotalsCard({ projects, days, title = 'Day total', lockedRows 
           </Text>
         </Group>
         <Text size="xs" c="dimmed">
-          Enter: open · Arrows: move · Ctrl+D: copy from left
+          Enter: open · Arrows: move · Ctrl+C / Ctrl+V: copy and paste · Ctrl+click: select several
         </Text>
       </Group>
     </Card>

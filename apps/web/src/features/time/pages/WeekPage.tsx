@@ -31,7 +31,7 @@ import { useIsDesktop, useIsPhone } from '@/lib/responsive';
 import { CellPanel } from '../components/CellPanel';
 import { DayList } from '../components/DayList';
 import { EntrySheet, EntryTarget } from '../components/EntryEditor';
-import { copyFromLeft, DayTotalsCard, GridHandlers, gridKeyDown, ProjectCard } from '../components/ProjectGrid';
+import { DayTotalsCard, GridArea, GridHandlers, ProjectCard } from '../components/ProjectGrid';
 import { copyInto, dayTotals, isEditable, setCell, submittable, typedHoursPatch, weekTotals } from '../model/grid';
 import { fetchWeek, useWeekEditor, WeekEditor } from '../useWeekEditor';
 
@@ -109,7 +109,6 @@ function DesktopWeek({ view, editor, weekStart, setTarget, openCopy, goSubmit, s
     onOpen: setTarget,
     onFocusCell: setPanelCell,
   };
-  const copyLeft = (el: HTMLElement) => copyFromLeft(view.projects, view.days, el, editor.setCell);
 
   let rowOffset = 0;
   const panelProjects = view.projects.filter((p) => p.projectId === panelCell?.projectId);
@@ -144,7 +143,7 @@ function DesktopWeek({ view, editor, weekStart, setTarget, openCopy, goSubmit, s
       ) : (
         <Grid gutter="md">
           <Grid.Col span={wide ? 9 : 12}>
-            <Stack gap="md" onKeyDown={(e) => gridKeyDown(e, handlers, copyLeft)}>
+            <GridArea projects={view.projects} days={view.days} setCell={editor.setCell} handlers={handlers}>
               {view.projects.map((p) => {
                 const offset = rowOffset;
                 rowOffset += p.tasks.length;
@@ -160,7 +159,7 @@ function DesktopWeek({ view, editor, weekStart, setTarget, openCopy, goSubmit, s
                 );
               })}
               <DayTotalsCard projects={view.projects} days={view.days} />
-            </Stack>
+            </GridArea>
           </Grid.Col>
           <Grid.Col span={wide ? 3 : 12}>
             <Box pos="sticky" top={80}>
