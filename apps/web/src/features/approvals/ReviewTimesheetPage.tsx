@@ -8,6 +8,7 @@ import { ApprovalTimeline } from '@/components/ApprovalTimeline';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorState, LoadingState } from '@/components/States';
 import { StatusBadge } from '@/components/StatusBadge';
+import { WeekLabel } from '@/components/WeekLabel';
 import { api, ApiError } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
 import { fmtDay, fmtHours, fmtWeek, fmtWeekday, fmtDom } from '@/lib/format';
@@ -42,7 +43,11 @@ function Review({ data }: { data: TimesheetReview }) {
     <>
       <PageHeader
         title={item.resource.name}
-        subtitle={`${item.customerName} · ${item.projectName} · ${fmtWeek(item.weekStart)}`}
+        subtitle={
+          <>
+            {item.customerName} · {item.projectName} · <WeekLabel weekStart={item.weekStart} />
+          </>
+        }
         badge={<StatusBadge status={item.status} />}
         back="/approvals"
       />
@@ -177,7 +182,7 @@ function Review({ data }: { data: TimesheetReview }) {
               </Text>
               {data.lastWeeks.map((w) => (
                 <Group key={w.weekStart} justify="space-between" py={2}>
-                  <Text size="sm">{fmtWeek(w.weekStart)}</Text>
+                  <WeekLabel weekStart={w.weekStart} size="sm" />
                   <Text size="sm" className="num">
                     {fmtHours(w.hours, fmt)}
                   </Text>

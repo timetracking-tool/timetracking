@@ -1,13 +1,15 @@
-import { Card, Group, Progress, SegmentedControl, SimpleGrid, Stack, Text } from '@mantine/core';
+import { Anchor, Box, Card, Group, Progress, SegmentedControl, SimpleGrid, Stack, Table, Text } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { myHours, MyHoursPeriod } from '@timetrax/shared';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorState, LoadingState } from '@/components/States';
 import { StatusBadge } from '@/components/StatusBadge';
+import { WeekLabel } from '@/components/WeekLabel';
 import { api } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
-import { fmtDay, fmtHours, fmtWeek } from '@/lib/format';
+import { fmtDate, fmtHours } from '@/lib/format';
+import { useIsPhone } from '@/lib/responsive';
 import { useMe } from '@/lib/session';
 
 /** G4: my own hours; numbers and lists, no charts (frontend-design §6.7). */
@@ -15,6 +17,8 @@ export function MyHoursPage() {
   const [params, setParams] = useSearchParams();
   const period = (params.get('period') as MyHoursPeriod | null) ?? '4w';
   const fmt = useMe().preferences.hoursFormat;
+  const phone = useIsPhone();
+  const navigate = useNavigate();
   const query = useQuery({ queryKey: keys.myHours(period), queryFn: () => api(`/reports/my-hours?period=${period}`, { schema: myHours }) });
 
   return (
@@ -37,7 +41,7 @@ export function MyHoursPage() {
       ) : (
         <Stack>
           <Text size="sm" c="dimmed">
-            {fmtDay(query.data.from)} – {fmtDay(query.data.to)}
+            {fmtDate(query.data.from)} – {fmtDate(query.data.to)}
           </Text>
           <SimpleGrid cols={{ base: 1, sm: 3 }}>
             <Stat label="Total" value={fmtHours(query.data.total, fmt)} />
@@ -64,28 +68,41 @@ export function MyHoursPage() {
               ))}
             </Stack>
           </Card>
-          <Card>
-            <Text fw={600} mb="sm">
+          <Card padding={0}>
+            <Text fw={600} px="md" pt="md" pb="xs">
               By week
             </Text>
-            <Stack gap={6}>
-              {query.data.byWeek.map((w) => (
-                <Group
-                  key={w.weekStart}
-                  justify="space-between"
-                  renderRoot={(props) => <Link {...props} to={`/time/${w.weekStart}`} />}
-                  style={{ color: 'inherit', textDecoration: 'none' }}
-                >
-                  <Text size="sm">{fmtWeek(w.weekStart)}</Text>
-                  <Group gap="sm">
-                    <Text size="sm" fw={600} className="num">
+            <Table highlightOnHover verticalSpacing="sm" horizontalSpacing="md" layout="fixed">
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Week</Table.Th>
+                  <Table.Th w={phone ? 64 : 100} ta="right">
+                    Hours
+                  </Table.Th>
+                  {!phone && <Table.Th w={260}>Status</Table.Th>}
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {query.data.byWeek.map((w) => (
+                  <Table.Tr key={w.weekStart} style={{ cursor: 'pointer' }} onClick={() => navigate(`/time/${w.weekStart}`)}>
+                    <Table.Td>
+                      <Anchor component={Link} to={`/time/${w.weekStart}`} underline="never" c="inherit" onClick={(e) => e.stopPropagation()}>
+                        <WeekLabel weekStart={w.weekStart} size="sm" stacked={phone} />
+                      </Anchor>
+                      {phone && w.status && (
+                        <Box mt={6}>
+                          <StatusBadge status={w.status} size="sm" />
+                        </Box>
+                      )}
+                    </Table.Td>
+                    <Table.Td ta="right" fw={600} c={w.hours ? undefined : 'dimmed'} className="num" style={{ verticalAlign: phone ? 'top' : undefined }}>
                       {fmtHours(w.hours, fmt)}
-                    </Text>
-                    {w.status && <StatusBadge status={w.status} size="sm" />}
-                  </Group>
-                </Group>
-              ))}
-            </Stack>
+                    </Table.Td>
+                    {!phone && <Table.Td>{w.status ? <StatusBadge status={w.status} size="sm" /> : <Text size="sm" c="dimmed">–</Text>}</Table.Td>}
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
           </Card>
         </Stack>
       )}

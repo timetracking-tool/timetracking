@@ -6,9 +6,10 @@ import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { PageHeader } from '@/components/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
+import { WeekLabel } from '@/components/WeekLabel';
 import { api } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
-import { fmtWeek } from '@/lib/format';
+import { } from '@/lib/format';
 
 const STATE: Record<StatusReportListItem['state'], { label: string; color: string }> = {
   done: { label: 'Sent', color: 'green' },
@@ -38,9 +39,7 @@ export function StatusListPage() {
                   <Text fw={600} truncate>
                     {r.customerName} · {r.projectName}
                   </Text>
-                  <Text size="sm" c="dimmed">
-                    {fmtWeek(r.weekStart)}
-                  </Text>
+                  <WeekLabel weekStart={r.weekStart} size="sm" />
                 </Stack>
                 <Group gap="xs" wrap="nowrap">
                   <Badge color={STATE[r.state].color} variant="light" tt="none">

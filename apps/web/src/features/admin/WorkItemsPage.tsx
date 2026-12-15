@@ -6,9 +6,10 @@ import { z } from 'zod';
 import { PageHeader } from '@/components/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
 import { StatusBadge } from '@/components/StatusBadge';
+import { WeekLabel } from '@/components/WeekLabel';
 import { api } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
-import { fmtMoney, fmtWeek } from '@/lib/format';
+import { fmtMoney } from '@/lib/format';
 
 /** I10: every timesheet and expense report across people, by status. Read-only for now. */
 export function WorkItemsPage() {
@@ -81,7 +82,9 @@ export function WorkItemsPage() {
                         {i.customerName}
                       </Text>
                     </Table.Td>
-                    <Table.Td>{fmtWeek(i.weekStart)}</Table.Td>
+                    <Table.Td>
+                      <WeekLabel weekStart={i.weekStart} size="sm" />
+                    </Table.Td>
                     <Table.Td>{i.docType === 'timesheet' ? 'Timesheet' : 'Expense'}</Table.Td>
                     <Table.Td ta="right" className="num">
                       {i.docType === 'timesheet' ? i.quantity.toFixed(2) : fmtMoney(i.quantity, i.currency ?? '')}

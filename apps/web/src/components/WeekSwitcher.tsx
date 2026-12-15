@@ -2,8 +2,7 @@ import { ActionIcon, Button, Group, Paper, Text, Tooltip } from '@mantine/core';
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';
 import { addDays, todayIso, weekStartOf } from '@timetrax/shared';
 import { Link } from 'react-router-dom';
-import { fmtRange } from '@/lib/format';
-import { isoWeekNumber } from '@timetrax/shared';
+import { WeekLabel } from './WeekLabel';
 
 /** Previous / next week and "This week"; each is a URL change, so nothing is lost (autosave). */
 export function WeekSwitcher({ weekStart, to }: { weekStart: string; to: (weekStart: string) => string }) {
@@ -16,8 +15,8 @@ export function WeekSwitcher({ weekStart, to }: { weekStart: string; to: (weekSt
             <IconChevronLeft size={18} />
           </ActionIcon>
         </Tooltip>
-        <Text fw={600} size="sm" px="xs" style={{ whiteSpace: 'nowrap' }}>
-          Week {isoWeekNumber(weekStart)} · {fmtRange(weekStart)}
+        <Text size="sm" px="xs" style={{ whiteSpace: 'nowrap' }}>
+          <WeekLabel weekStart={weekStart} />
         </Text>
         <Tooltip label="Next week">
           <ActionIcon component={Link} to={to(addDays(weekStart, 7))} variant="subtle" color="gray" aria-label="Next week">

@@ -27,9 +27,10 @@ import { PageHeader } from '@/components/PageHeader';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { ErrorState, LoadingState } from '@/components/States';
 import { StatusBadge } from '@/components/StatusBadge';
+import { WeekLabel } from '@/components/WeekLabel';
 import { api, ApiError } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
-import { fmtDay, fmtMoney, fmtWeek } from '@/lib/format';
+import { fmtDay, fmtMoney } from '@/lib/format';
 import { useCurrencies, useExpenseCategories } from '@/lib/reference';
 import { useIsPhone } from '@/lib/responsive';
 import { categoryOptions } from './categoryOptions';
@@ -211,8 +212,8 @@ function Editor({ report }: { report: ExpenseReport }) {
   return (
     <>
       <PageHeader
-        title={`${report.customerName} · ${fmtWeek(report.weekStart)}`}
-        subtitle={report.projectName}
+        title={`${report.customerName} · ${report.projectName}`}
+        subtitle={<WeekLabel weekStart={report.weekStart} />}
         badge={<StatusBadge status={report.status} />}
         back="/expenses"
         actions={

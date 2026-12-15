@@ -7,9 +7,10 @@ import { ApprovalTimeline } from '@/components/ApprovalTimeline';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorState, LoadingState } from '@/components/States';
 import { StatusBadge } from '@/components/StatusBadge';
+import { WeekLabel } from '@/components/WeekLabel';
 import { api } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
-import { fmtDayLong, fmtHours, fmtShort, fmtStamp, fmtWeek } from '@/lib/format';
+import { fmtDayLong, fmtHours, fmtDate, fmtStamp } from '@/lib/format';
 import { useIsPhone } from '@/lib/responsive';
 import { DayList } from '../components/DayList';
 import { EntrySheet, EntryTarget } from '../components/EntryEditor';
@@ -41,7 +42,11 @@ export function DetailPage() {
     <>
       <PageHeader
         title={`${project.customerName} · ${project.projectName}`}
-        subtitle={`${fmtWeek(week.weekStart)} · ${fmtHours(projectTotal(project.cells))} h${submittedDate ? ` · submitted ${fmtStamp(submittedDate)}` : ''}`}
+        subtitle={
+          <>
+            <WeekLabel weekStart={week.weekStart} /> · {fmtHours(projectTotal(project.cells))} h{submittedDate ? ` · submitted ${fmtStamp(submittedDate)}` : ''}
+          </>
+        }
         badge={<StatusBadge status={project.status} />}
         back="/time/history"
         actions={
@@ -62,7 +67,7 @@ export function DetailPage() {
       )}
       {project.status.paid && paidDate && (
         <Alert color="teal" mb="md">
-          Approved · Paid {fmtShort(paidDate.slice(0, 10))}
+          Approved · Paid {fmtDate(paidDate.slice(0, 10))}
         </Alert>
       )}
       <Grid gutter="md">

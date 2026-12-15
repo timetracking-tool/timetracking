@@ -2,14 +2,14 @@ import { Alert, Anchor, Button, Card, Checkbox, Group, Stack, Text } from '@mant
 import { notifications } from '@mantine/notifications';
 import { IconAlertTriangle, IconInfoCircle, IconX } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isValidWeekStart, SubmitResult, weekView as weekViewSchema, WeekView } from '@timetrax/shared';
+import { isoWeekNumber, isValidWeekStart, SubmitResult, weekView as weekViewSchema, WeekView } from '@timetrax/shared';
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorState, LoadingState } from '@/components/States';
 import { api, ApiError } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
-import { fmtDay, fmtHours, fmtWeek, plural } from '@/lib/format';
+import { fmtDay, fmtHours, fmtRange, plural } from '@/lib/format';
 import { projectTotal, reviewFindings, submittable, weekTotals } from '../model/grid';
 
 /** C4: what will be submitted, to whom, and what to check first (NF-05). */
@@ -57,7 +57,11 @@ function SubmitReview({ view }: { view: WeekView }) {
 
   return (
     <Stack maw={720} mx="auto">
-      <PageHeader title={`Submit ${fmtWeek(view.weekStart).toLowerCase()}`} back={back} subtitle={`${fmtHours(weekTotals(view.projects).total)} h this week`} />
+      <PageHeader
+        title={`Submit week ${isoWeekNumber(view.weekStart)}`}
+        back={back}
+        subtitle={`${fmtRange(view.weekStart)} · ${fmtHours(weekTotals(view.projects).total)} h this week`}
+      />
 
       {!candidates.length ? (
         <Alert icon={<IconInfoCircle />} title="Nothing to submit">

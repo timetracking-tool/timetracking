@@ -13,9 +13,10 @@ import { AttentionItem, homeView, HomeView, todayIso } from '@timetrax/shared';
 import { Link } from 'react-router-dom';
 import { ErrorState, LoadingState } from '@/components/States';
 import { StatusBadge } from '@/components/StatusBadge';
+import { WeekLabel } from '@/components/WeekLabel';
 import { api } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
-import { fmtHours, fmtShort, fmtWeek, fmtWeekday } from '@/lib/format';
+import { fmtHours, fmtDate, fmtWeek, fmtWeekday } from '@/lib/format';
 import { useMe } from '@/lib/session';
 
 const ICONS: Record<AttentionItem['kind'], { Icon: typeof IconArrowBackUp; color: string }> = {
@@ -48,7 +49,7 @@ export function HomePage() {
           {fmtHours(home.totalHours)} <Text span c="dimmed" fz="md" fw={500}>of {home.expectedHours} h</Text>
         </Text>
         <Text size="sm" c="dimmed">
-          due {fmtShort(home.dueDate)}
+          due {fmtDate(home.dueDate)}
         </Text>
       </Group>
       <Progress value={Math.min(100, (home.totalHours / home.expectedHours) * 100)} size="lg" aria-label="Hours this week" styles={{ section: { backgroundImage: 'var(--tt-gradient)', backgroundSize: '100% 100%' } }} />
@@ -117,7 +118,7 @@ export function HomePage() {
         <Title order={1} fz={{ base: 26, sm: 32 }}>
           {greeting()}, {me.name.split(' ')[0]}
         </Title>
-        <Text c="dimmed">{fmtWeek(home.weekStart)}</Text>
+        <WeekLabel weekStart={home.weekStart} size="md" />
       </div>
       <Grid gutter="md">
         <Grid.Col span={{ base: 12, md: 8 }}>{week}</Grid.Col>
@@ -154,7 +155,7 @@ export function HomePage() {
                 {p.statusReport && (
                   <Row label="Status report" to={`/status/${p.projectId}/${home.weekStart}`}>
                     <Text size="sm" c={p.statusReport === 'done' ? 'var(--tt-success)' : 'var(--tt-warning)'} fw={500}>
-                      {p.statusReport === 'done' ? 'Done' : `Due ${fmtShort(home.weekEnd)}`}
+                      {p.statusReport === 'done' ? 'Done' : `Due ${fmtDate(home.weekEnd)}`}
                     </Text>
                   </Row>
                 )}

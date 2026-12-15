@@ -8,9 +8,10 @@ import { ApprovalTimeline } from '@/components/ApprovalTimeline';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorState, LoadingState } from '@/components/States';
 import { StatusBadge } from '@/components/StatusBadge';
+import { WeekLabel } from '@/components/WeekLabel';
 import { api, ApiError } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
-import { fmtDay, fmtMoney, fmtWeek } from '@/lib/format';
+import { fmtDay, fmtMoney } from '@/lib/format';
 import { useIsPhone } from '@/lib/responsive';
 import { ReceiptsCard } from '../expenses/Receipts';
 import { DecisionBar } from './DecisionBar';
@@ -41,7 +42,11 @@ function Review({ data }: { data: ExpenseReview }) {
     <>
       <PageHeader
         title={item.resource.name}
-        subtitle={`${item.customerName} · ${item.projectName} · ${fmtWeek(item.weekStart)}`}
+        subtitle={
+          <>
+            {item.customerName} · {item.projectName} · <WeekLabel weekStart={item.weekStart} />
+          </>
+        }
         badge={<StatusBadge status={item.status} />}
         back="/approvals"
       />

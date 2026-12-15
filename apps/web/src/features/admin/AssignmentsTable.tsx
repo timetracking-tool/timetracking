@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { api, errorText, fieldError } from '@/lib/api/client';
-import { fmtDay } from '@/lib/format';
+import { fmtDate } from '@/lib/format';
 import { useIsPhone } from '@/lib/responsive';
 
 interface Option {
@@ -26,7 +26,7 @@ interface Props {
   disabled?: string;
 }
 
-const range = (a: Assignment) => `${a.from ? fmtDay(a.from) : 'Open start'} – ${a.to ? fmtDay(a.to) : 'no end'}`;
+const range = (a: Assignment) => `${a.from ? fmtDate(a.from) : 'Open start'} – ${a.to ? fmtDate(a.to) : 'no end'}`;
 
 /** I3 Projects tab and I6 Team tab: assign, change dates, end today, remove when unused. */
 export function AssignmentsTable({ rows, mode, owner, options, disabled }: Props) {
@@ -125,8 +125,8 @@ export function AssignmentsTable({ rows, mode, owner, options, disabled }: Props
               {rows.map((a) => (
                 <Table.Tr key={`${a.projectId}:${a.resourceId}`}>
                   <Table.Td>{title(a)}</Table.Td>
-                  <Table.Td>{a.from ? fmtDay(a.from) : '—'}</Table.Td>
-                  <Table.Td>{a.to ? fmtDay(a.to) : 'No end'}</Table.Td>
+                  <Table.Td>{a.from ? fmtDate(a.from) : '—'}</Table.Td>
+                  <Table.Td>{a.to ? fmtDate(a.to) : 'No end'}</Table.Td>
                   <Table.Td>
                     <Badge color={a.current ? 'green' : 'gray'} variant="light" tt="none">
                       {a.current ? 'Current' : a.from && a.from > todayIso() ? 'Starts later' : 'Ended'}

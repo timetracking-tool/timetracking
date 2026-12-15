@@ -8,9 +8,10 @@ import { z } from 'zod';
 import { PageHeader } from '@/components/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
 import { StatusBadge } from '@/components/StatusBadge';
+import { WeekLabel } from '@/components/WeekLabel';
 import { api } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
-import { fmtHours, fmtMoney, fmtWeek, plural } from '@/lib/format';
+import { fmtHours, fmtMoney, plural } from '@/lib/format';
 import { useMe } from '@/lib/session';
 
 const OLD_DAYS = 90;
@@ -100,9 +101,7 @@ function WeekGroups({ items }: { items: ApprovalItem[] }) {
     <>
       {weeks.map((w) => (
         <Stack key={w} gap="xs">
-          <Text size="sm" fw={600} c="dimmed">
-            {fmtWeek(w)}
-          </Text>
+          <WeekLabel weekStart={w} size="sm" />
           {items
             .filter((i) => i.weekStart === w)
             .map((i) => (

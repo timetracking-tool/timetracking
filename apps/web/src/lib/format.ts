@@ -1,28 +1,29 @@
 import { isoWeekNumber, parseIso, weekEndOf } from '@timetrax/shared';
 
-const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-const dayLongFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
-const shortFmt = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const weekdayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', timeZone: 'UTC' });
-const stampFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const timeFmt = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
+// One date style everywhere: day before month ("20 Dec 2026"), whatever the browser locale.
+const LOCALE = 'en-GB';
+const dayFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const dayLongFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const fullDateFmt = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const weekdayFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', timeZone: 'UTC' });
+const timeFmt = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit' });
 
-/** "Wed 9 Dec" */
+/** "Wed 9 Dec": a day inside a week that's already shown */
 export const fmtDay = (iso: string) => dayFmt.format(parseIso(iso));
 /** "Wednesday 9 Dec" */
 export const fmtDayLong = (iso: string) => dayLongFmt.format(parseIso(iso));
-/** "9 Dec" */
-export const fmtShort = (iso: string) => shortFmt.format(parseIso(iso));
+/** "9 Dec 2026" */
+export const fmtDate = (iso: string) => fullDateFmt.format(parseIso(iso));
 /** "Wed" */
 export const fmtWeekday = (iso: string) => weekdayFmt.format(parseIso(iso));
 /** Day of month: "9" */
 export const fmtDom = (iso: string) => String(parseIso(iso).getUTCDate());
-/** "Mon 14 Dec, 09:12" from a full timestamp */
-export const fmtStamp = (ts: string) => stampFmt.format(new Date(ts));
+/** "14 Dec 2026, 09:12" from a full timestamp, in local time */
+export const fmtStamp = (ts: string) => {
+  const d = new Date(ts);
+  return `${fullDateFmt.format(new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())))}, ${timeFmt.format(d)}`;
+};
 export const fmtTime = (d: Date) => timeFmt.format(d);
-
-// Day-month-year in every locale, so ranges never read as "14–Dec 20".
-const fullDateFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 /** "7 Dec 2026 – 13 Dec 2026" */
 export const fmtRange = (weekStart: string): string =>

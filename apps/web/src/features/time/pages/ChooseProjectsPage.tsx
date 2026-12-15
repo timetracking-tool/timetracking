@@ -8,9 +8,10 @@ import { PageHeader } from '@/components/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
 import { StatusBadge } from '@/components/StatusBadge';
 import { WeekSwitcher } from '@/components/WeekSwitcher';
+import { WeekLabel } from '@/components/WeekLabel';
 import { api } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
-import { fmtHours, fmtShort, fmtWeek } from '@/lib/format';
+import { fmtHours, fmtDate } from '@/lib/format';
 import { useIsPhone } from '@/lib/responsive';
 import { useMe } from '@/lib/session';
 import { isEditable, projectTotal } from '../model/grid';
@@ -32,7 +33,7 @@ function hint(p: ProjectWeek, lastPicks: number[], weekStart: string): string {
   if (projectTotal(p.cells) > 0) return `${fmtHours(projectTotal(p.cells))} h this week`;
   if (p.lastWeekHours > 0) return `${fmtHours(p.lastWeekHours)} h last week`;
   if (lastPicks.includes(p.projectId)) return 'Selected last time';
-  if (p.assignmentEnds && p.assignmentEnds <= addDays(weekStart, 13)) return `Ends ${fmtShort(p.assignmentEnds)}`;
+  if (p.assignmentEnds && p.assignmentEnds <= addDays(weekStart, 13)) return `Ends ${fmtDate(p.assignmentEnds)}`;
   return '';
 }
 
@@ -71,7 +72,11 @@ function Chooser({ view }: { view: WeekView }) {
 
   const header = (
     <>
-      <PageHeader title="Choose projects" subtitle={`${fmtWeek(view.weekStart)} · Step 1 of 2`} actions={!phone && <TimeSwitch value="week" />} />
+      <PageHeader title="Choose projects" subtitle={
+          <>
+            <WeekLabel weekStart={view.weekStart} /> · Step 1 of 2
+          </>
+        } actions={!phone && <TimeSwitch value="week" />} />
       <Group justify="space-between" mt={-8}>
         <WeekSwitcher weekStart={view.weekStart} to={(w) => `/time/${w}/projects`} />
         {!phone && (

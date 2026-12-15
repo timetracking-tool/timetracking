@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { LoadingState } from '@/components/States';
+import { WeekLabel } from '@/components/WeekLabel';
 import { api, ApiError } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
 import { fmtWeek } from '@/lib/format';
@@ -39,7 +40,14 @@ export function NewExpensePage() {
       <PageHeader title="New expense" back="/expenses" />
       <Card>
         <Stack>
-          <Select label="Week" data={weeks.map((w) => ({ value: w, label: fmtWeek(w) }))} value={week} onChange={(v) => v && setWeek(v)} allowDeselect={false} />
+          <Select
+            label="Week"
+            data={weeks.map((w) => ({ value: w, label: fmtWeek(w) }))}
+            renderOption={({ option }) => <WeekLabel weekStart={option.value} size="sm" />}
+            value={week}
+            onChange={(v) => v && setWeek(v)}
+            allowDeselect={false}
+          />
           {weekQuery.isPending ? (
             <LoadingState rows={1} />
           ) : (

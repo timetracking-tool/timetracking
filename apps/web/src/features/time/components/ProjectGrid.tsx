@@ -4,7 +4,7 @@ import { isWeekend, ProjectWeek, todayIso } from '@timetrax/shared';
 import { ClipboardEvent, createContext, KeyboardEvent, MouseEvent, ReactNode, useContext, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { StatusBadge } from '@/components/StatusBadge';
-import { fmtDay, fmtDom, fmtHours, fmtShort, fmtWeekday } from '@/lib/format';
+import { fmtDay, fmtDom, fmtHours, fmtDate, fmtWeekday } from '@/lib/format';
 import {
   cellTotal,
   CellValue,
@@ -364,7 +364,7 @@ export function ProjectCard({ project, days, rowOffset, handlers, collapsible = 
           {!editable && <IconLock size={16} color="var(--tt-muted)" aria-label="Locked" />}
           <Text size="xs" c="dimmed">
             {editable
-              ? `due ${fmtShort(project.dueDate)}${project.route.length ? ` · ${project.route.map((r) => r.name).join(' → ')}` : ' · no approver set'}`
+              ? `due ${fmtDate(project.dueDate)}${project.route.length ? ` · ${project.route.map((r) => r.name).join(' → ')}` : ' · no approver set'}`
               : project.status.nextApprover
                 ? `with ${project.status.nextApprover}`
                 : ''}

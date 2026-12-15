@@ -10,7 +10,7 @@ import { SaveBar } from '@/components/SaveBar';
 import { ErrorState, LoadingState } from '@/components/States';
 import { api, errorText, fieldError } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
-import { fmtDay } from '@/lib/format';
+import { fmtDate } from '@/lib/format';
 import { AssignmentsTable } from './AssignmentsTable';
 import { StatusSheet } from './UsersPage';
 
@@ -173,7 +173,7 @@ function UserForm({ user }: { user?: UserDetail }) {
                       </Badge>
                       {!user.active && user.inactiveDate && (
                         <Text size="xs" c="dimmed">
-                          since {fmtDay(user.inactiveDate)}
+                          since {fmtDate(user.inactiveDate)}
                         </Text>
                       )}
                     </Group>

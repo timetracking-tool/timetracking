@@ -14,7 +14,7 @@ import { TimeService } from '../time/time.service';
 
 /** 2026-12-13 → Dec 13 */
 const shortDate = (iso: string) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 /** B1 Home: this week, by project, and what needs attention (design §6.7). */
 @Injectable()

@@ -6,9 +6,10 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorState, LoadingState } from '@/components/States';
+import { WeekLabel } from '@/components/WeekLabel';
 import { api, ApiError } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
-import { fmtWeek } from '@/lib/format';
+import { } from '@/lib/format';
 
 const FIELDS: { key: keyof StatusReportBody; label: string }[] = [
   { key: 'workCompleted', label: 'Work completed' },
@@ -60,7 +61,7 @@ function Editor({ report }: { report: StatusReport }) {
 
   return (
     <>
-      <PageHeader title={`${report.customerName} · ${report.projectName}`} subtitle={fmtWeek(report.weekStart)} back="/status" />
+      <PageHeader title={`${report.customerName} · ${report.projectName}`} subtitle={<WeekLabel weekStart={report.weekStart} />} back="/status" />
       {save.error && (
         <Alert color="red" mb="md">
           {save.error instanceof ApiError ? save.error.message : 'Something went wrong.'}

@@ -6,9 +6,10 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
 import { StatusBadge } from '@/components/StatusBadge';
+import { WeekLabel } from '@/components/WeekLabel';
 import { api } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
-import { fmtHours, fmtShort, fmtStamp, fmtWeek } from '@/lib/format';
+import { fmtHours, fmtDate, fmtStamp } from '@/lib/format';
 import { useIsPhone } from '@/lib/responsive';
 import { TimeSwitch } from './WeekPage';
 
@@ -26,7 +27,7 @@ const linkFor = (t: TimesheetListItem) =>
 function withNote(t: TimesheetListItem): string {
   if (t.status.status === 'rejected') return t.rejectComments ?? 'Sent back';
   if (t.status.nextApprover) return `With ${t.status.nextApprover}`;
-  if (t.status.status === 'draft') return `Due ${fmtShort(t.dueDate)}`;
+  if (t.status.status === 'draft') return `Due ${fmtDate(t.dueDate)}`;
   return '';
 }
 
@@ -63,9 +64,7 @@ export function HistoryPage() {
           {query.data.map((t) => (
             <Card key={t.timesheetId} padding="sm" component={Link} to={linkFor(t)}>
               <Group justify="space-between" wrap="nowrap">
-                <Text fw={600} size="sm">
-                  {fmtWeek(t.weekStart)}
-                </Text>
+                <WeekLabel weekStart={t.weekStart} size="sm" stacked />
                 <StatusBadge status={t.status} size="sm" />
               </Group>
               <Text size="sm">
@@ -93,7 +92,7 @@ export function HistoryPage() {
                 <Table.Th>Project</Table.Th>
                 <Table.Th ta="right">Total</Table.Th>
                 <Table.Th ta="right">Billable</Table.Th>
-                <Table.Th>Status</Table.Th>
+                <Table.Th miw={190}>Status</Table.Th>
                 <Table.Th>With / note</Table.Th>
                 <Table.Th>Submitted</Table.Th>
                 <Table.Th />
@@ -102,14 +101,16 @@ export function HistoryPage() {
             <Table.Tbody>
               {query.data.map((t) => (
                 <Table.Tr key={t.timesheetId} style={{ cursor: 'pointer' }} onClick={() => navigate(linkFor(t))}>
-                  <Table.Td>{fmtWeek(t.weekStart)}</Table.Td>
+                  <Table.Td>
+                    <WeekLabel weekStart={t.weekStart} size="sm" />
+                  </Table.Td>
                   <Table.Td>
                     {t.customerName} · {t.projectName}
                   </Table.Td>
-                  <Table.Td ta="right" className="num">
+                  <Table.Td ta="right" className="num" style={{ whiteSpace: 'nowrap' }}>
                     {fmtHours(t.totalHours)} h
                   </Table.Td>
-                  <Table.Td ta="right" className="num">
+                  <Table.Td ta="right" className="num" style={{ whiteSpace: 'nowrap' }}>
                     {fmtHours(t.billableHours)} h
                   </Table.Td>
                   <Table.Td>
@@ -121,7 +122,7 @@ export function HistoryPage() {
                     </Text>
                   </Table.Td>
                   <Table.Td>
-                    <Text size="sm">{t.submittedDate ? fmtStamp(t.submittedDate) : '—'}</Text>
+                    <Text size="sm" style={{ whiteSpace: 'nowrap' }}>{t.submittedDate ? fmtStamp(t.submittedDate) : '—'}</Text>
                   </Table.Td>
                   <Table.Td>
                     <Anchor component={Link} to={linkFor(t)} size="sm" onClick={(e) => e.stopPropagation()}>

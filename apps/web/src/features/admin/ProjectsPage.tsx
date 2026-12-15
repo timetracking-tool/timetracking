@@ -9,7 +9,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
 import { api } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
-import { fmtDay } from '@/lib/format';
+import { fmtDate } from '@/lib/format';
 import { useIsPhone } from '@/lib/responsive';
 
 type Filter = 'active' | 'attention' | 'inactive' | 'all';
@@ -100,7 +100,7 @@ export function ProjectsPage() {
                   <Table.Td>{p.manager ?? '—'}</Table.Td>
                   <Table.Td>
                     <Text size="sm">
-                      {p.startDate ? fmtDay(p.startDate) : '—'} – {p.endDate ? fmtDay(p.endDate) : 'open'}
+                      {p.startDate ? fmtDate(p.startDate) : '—'} – {p.endDate ? fmtDate(p.endDate) : 'open'}
                     </Text>
                   </Table.Td>
                   <Table.Td ta="right" className="num">

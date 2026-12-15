@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { SaveIndicator } from '@/components/SaveIndicator';
 import { ErrorState, LoadingState } from '@/components/States';
 import { WeekSwitcher } from '@/components/WeekSwitcher';
+import { WeekLabel } from '@/components/WeekLabel';
 import { fmtDayLong, fmtHours, fmtWeek, fmtWeekday, plural } from '@/lib/format';
 import { useIsDesktop, useIsPhone } from '@/lib/responsive';
 import { CellPanel } from '../components/CellPanel';
@@ -86,7 +87,11 @@ function DesktopEntry({ editor, picked, others, weekStart, setTarget, goSubmit, 
     <>
       <PageHeader
         title="Enter hours"
-        subtitle={`${fmtWeek(weekStart)} · Step 2 of 2`}
+        subtitle={
+          <>
+            <WeekLabel weekStart={weekStart} /> · Step 2 of 2
+          </>
+        }
         back={changeUrl}
         actions={
           <>
@@ -158,7 +163,11 @@ function PhoneEntry({ editor, picked, weekStart, setTarget, goSubmit, changeUrl,
     <Box pb={90}>
       <PageHeader
         title="Enter hours"
-        subtitle={`${fmtWeek(weekStart)} · Step 2 of 2`}
+        subtitle={
+          <>
+            <WeekLabel weekStart={weekStart} /> · Step 2 of 2
+          </>
+        }
         back={changeUrl}
         actions={
           <Anchor component={Link} to={changeUrl} size="sm">

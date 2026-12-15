@@ -7,9 +7,10 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
 import { StatusBadge } from '@/components/StatusBadge';
+import { WeekLabel } from '@/components/WeekLabel';
 import { api, ApiError } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
-import { fmtMoney, fmtWeek } from '@/lib/format';
+import { fmtMoney } from '@/lib/format';
 import { useIsPhone } from '@/lib/responsive';
 
 const FILTERS: { value: TimesheetFilter; label: string }[] = [
@@ -61,9 +62,7 @@ export function ExpensesPage() {
           {query.data.map((r) => (
             <Card key={r.id} padding="sm" component={Link} to={`/expenses/${r.id}`}>
               <Group justify="space-between" wrap="nowrap">
-                <Text fw={600} size="sm">
-                  {fmtWeek(r.weekStart)}
-                </Text>
+                <WeekLabel weekStart={r.weekStart} size="sm" stacked />
                 <StatusBadge status={r.status} size="sm" />
               </Group>
               <Text size="sm">
@@ -98,7 +97,9 @@ export function ExpensesPage() {
             <Table.Tbody>
               {query.data.map((r) => (
                 <Table.Tr key={r.id} style={{ cursor: 'pointer' }} onClick={() => navigate(`/expenses/${r.id}`)}>
-                  <Table.Td>{fmtWeek(r.weekStart)}</Table.Td>
+                  <Table.Td>
+                    <WeekLabel weekStart={r.weekStart} size="sm" />
+                  </Table.Td>
                   <Table.Td>
                     {r.customerName} · {r.projectName}
                   </Table.Td>
