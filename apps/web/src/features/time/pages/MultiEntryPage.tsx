@@ -112,7 +112,7 @@ function DesktopEntry({ editor, picked, others, weekStart, setTarget, goSubmit, 
             {picked.map((p) => {
               const rowOffset = offset;
               offset += p.tasks.length;
-              return <ProjectCard key={p.projectId} project={p} days={view.days} rowOffset={rowOffset} handlers={handlers} collapsible={false} foldLeave />;
+              return <ProjectCard key={p.projectId} project={p} days={view.days} rowOffset={rowOffset} handlers={handlers} collapsible={false} />;
             })}
             <DayTotalsCard projects={view.projects} days={view.days} lockedRows={others} />
           </GridArea>

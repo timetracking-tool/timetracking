@@ -7,7 +7,7 @@ import { UsersRepository } from '../../db/repositories';
 
 /** Synthetic personas for local sign-in until SSO is connected. */
 const PERSONAS: DevPersona[] = [
-  { userId: 'res01', name: 'Resource 1', role: 'Resource on 5 projects' },
+  { userId: 'res01', name: 'Resource 1', role: 'Resource' },
   { userId: 'apprA', name: 'Approver A', role: 'Approver and SR lead' },
   { userId: 'admin1', name: 'Admin 1', role: 'Administrator' },
 ];

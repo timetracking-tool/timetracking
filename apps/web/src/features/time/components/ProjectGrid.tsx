@@ -334,19 +334,18 @@ interface ProjectCardProps {
   handlers: GridHandlers;
   collapsible?: boolean;
   defaultOpen?: boolean;
-  /** Fold Holiday/Vacation rows until they hold hours (C8). */
-  foldLeave?: boolean;
   extra?: ReactNode;
 }
 
-/** A project group: header with status, due date and route; one row per task. */
-export function ProjectCard({ project, days, rowOffset, handlers, collapsible = true, defaultOpen = true, foldLeave = false, extra }: ProjectCardProps) {
+/** A project group: header with status, due date and route; one row per task. Holiday/Vacation fold until they hold hours. */
+export function ProjectCard({ project, days, rowOffset, handlers, collapsible = true, defaultOpen = true, extra }: ProjectCardProps) {
   const [open, setOpen] = useState(defaultOpen);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const editable = isEditable(project);
   const today = todayIso();
+  const hasLeave = project.tasks.some((t) => t.isLeave);
   const leaveHasHours = project.tasks.some((t) => t.isLeave && rowTotal(project.cells, t.taskId) > 0);
-  const visibleTasks = project.tasks.filter((t) => !foldLeave || !t.isLeave || leaveOpen || leaveHasHours);
+  const visibleTasks = project.tasks.filter((t) => !t.isLeave || leaveOpen || leaveHasHours);
   const total = projectTotal(project.cells);
 
   return (
@@ -438,7 +437,7 @@ export function ProjectCard({ project, days, rowOffset, handlers, collapsible = 
                   </Table.Tr>
                 );
               })}
-              {foldLeave && !leaveHasHours && (
+              {hasLeave && !leaveHasHours && (
                 <Table.Tr>
                   <Table.Td colSpan={days.length + 2}>
                     <Anchor component="button" size="sm" onClick={() => setLeaveOpen((o) => !o)}>

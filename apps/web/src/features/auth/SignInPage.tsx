@@ -56,7 +56,7 @@ export function SignInPage() {
           </Button>
           {personas.data && personas.data.length > 0 && (
             <>
-              <Divider label="Development: sign in as" labelPosition="center" />
+              <Divider label="Development" labelPosition="center" />
               <Stack gap="xs">
                 {personas.data.map((p) => (
                   <UnstyledButton
