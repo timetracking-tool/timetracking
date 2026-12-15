@@ -338,7 +338,6 @@ function Chooser({ view }: { view: WeekView }) {
                 <Table.Th>{sortHeader('project', 'Project')}</Table.Th>
                 <Table.Th>{sortHeader('thisWeek', 'This week')}</Table.Th>
                 <Table.Th ta="right">{sortHeader('lastWeek', 'Last week', true)}</Table.Th>
-                <Table.Th>Tasks</Table.Th>
                 <Table.Th>Approvers</Table.Th>
               </Table.Tr>
             </Table.Thead>
@@ -372,9 +371,6 @@ function Chooser({ view }: { view: WeekView }) {
                   </Table.Td>
                   <Table.Td ta="right" className="num">
                     {p.lastWeekHours ? `${fmtHours(p.lastWeekHours)} h` : '–'}
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm">{p.tasks.filter((t) => !t.isLeave).length} + leave</Text>
                   </Table.Td>
                   <Table.Td>
                     <Text size="sm">{p.route.map((r) => r.name).join(', ') || '—'}</Text>
