@@ -24,6 +24,8 @@ export const approvalItem = z.object({
   status: statusInfo,
   waitingSince: z.string().nullable(),
   waitingDays: z.number(),
+  /** Advisory flags on the document (weekend hours, long days, duplicates …). */
+  advisories: z.number(),
 });
 export type ApprovalItem = z.infer<typeof approvalItem>;
 
@@ -70,3 +72,20 @@ export type RejectRequest = z.infer<typeof rejectRequest>;
 
 export const decisionResult = z.object({ status: statusInfo, message: z.string() });
 export type DecisionResult = z.infer<typeof decisionResult>;
+
+export const BULK_APPROVE_MAX = 100;
+
+/** NF-24: timesheets only (F9 default); each must still be mine and have no advisories. */
+export const bulkApproveRequest = z.object({
+  timesheetIds: z
+    .array(z.number().int())
+    .min(1, 'Select at least one timesheet.')
+    .max(BULK_APPROVE_MAX, `Approve at most ${BULK_APPROVE_MAX} at a time.`),
+});
+export type BulkApproveRequest = z.infer<typeof bulkApproveRequest>;
+
+export const bulkApproveResult = z.object({
+  approved: z.array(z.object({ id: z.number(), message: z.string() })),
+  skipped: z.array(z.object({ id: z.number(), reason: z.string() })),
+});
+export type BulkApproveResult = z.infer<typeof bulkApproveResult>;

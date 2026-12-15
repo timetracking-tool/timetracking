@@ -1,22 +1,42 @@
 import { Button, Group, Paper } from '@mantine/core';
-import { IconArrowBackUp, IconCheck } from '@tabler/icons-react';
+import { IconArrowBackUp, IconCheck, IconChevronRight } from '@tabler/icons-react';
+import type { useDecision } from './useDecision';
 
 interface Props {
-  onApprove: () => void;
+  decision: ReturnType<typeof useDecision>;
   onReject: () => void;
-  approving?: boolean;
   /** Pinned above the bottom tabs on phone. */
   sticky?: boolean;
 }
 
-export function DecisionBar({ onApprove, onReject, approving, sticky }: Props) {
+/** Send back, Approve, Approve & next (NF-25). On phone, Approve & next replaces Approve. */
+export function DecisionBar({ decision, onReject, sticky }: Props) {
+  const busy = decision.approve.isPending || decision.approveNext.isPending;
   const buttons = (
-    <Group justify={sticky ? 'stretch' : 'flex-end'} grow={sticky}>
-      <Button variant="default" color="red" leftSection={<IconArrowBackUp size={16} />} onClick={onReject}>
+    <Group justify={sticky ? 'stretch' : 'flex-end'} grow={sticky} gap="sm">
+      <Button variant="default" color="red" leftSection={<IconArrowBackUp size={16} />} onClick={onReject} disabled={busy}>
         Send back
       </Button>
-      <Button color="green" leftSection={<IconCheck size={16} />} onClick={onApprove} loading={approving}>
-        Approve
+      {!sticky && (
+        <Button
+          variant="light"
+          color="green"
+          leftSection={<IconCheck size={16} />}
+          onClick={() => decision.approve.mutate()}
+          loading={decision.approve.isPending}
+          disabled={busy}
+        >
+          Approve
+        </Button>
+      )}
+      <Button
+        color="green"
+        rightSection={<IconChevronRight size={16} />}
+        onClick={() => decision.approveNext.mutate()}
+        loading={decision.approveNext.isPending}
+        disabled={busy}
+      >
+        Approve & next
       </Button>
     </Group>
   );

@@ -1,20 +1,48 @@
-import { Badge, Card, Collapse, Group, SegmentedControl, Stack, Tabs, Text, UnstyledButton } from '@mantine/core';
-import { IconChevronRight, IconClock, IconReceipt } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
-import { ApprovalItem, approvalItem, ApprovalTab, DocType } from '@timetrax/shared';
-import { useState } from 'react';
+import {
+  Badge,
+  Box,
+  Button,
+  Card,
+  Checkbox,
+  Collapse,
+  Group,
+  Modal,
+  ScrollArea,
+  SegmentedControl,
+  Stack,
+  Table,
+  Tabs,
+  Text,
+  UnstyledButton,
+} from '@mantine/core';
+import { notifications } from '@mantine/notifications';
+import { IconAlertTriangle, IconChecks, IconChevronRight, IconClock, IconReceipt } from '@tabler/icons-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ApprovalItem, approvalItem, ApprovalTab, BULK_APPROVE_MAX, BulkApproveResult, DocType } from '@timetrax/shared';
+import { createContext, useContext, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { PageHeader } from '@/components/PageHeader';
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
 import { StatusBadge } from '@/components/StatusBadge';
 import { WeekLabel } from '@/components/WeekLabel';
-import { api } from '@/lib/api/client';
+import { api, errorText } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
 import { fmtHours, fmtMoney, plural } from '@/lib/format';
 import { useMe } from '@/lib/session';
 
 const OLD_DAYS = 90;
+
+/** NF-24: only timesheets without advisories can be approved in bulk (F9 default). */
+const bulkable = (i: ApprovalItem) =>
+  i.docType === 'timesheet' && i.advisories === 0 && (i.status.status === 'submitted' || i.status.status === 'inApproval');
+
+interface Selection {
+  enabled: boolean;
+  selected: Set<number>;
+  toggle: (id: number) => void;
+}
+const SelectionContext = createContext<Selection>({ enabled: false, selected: new Set(), toggle: () => undefined });
 
 /** F1: what's waiting for me, grouped by week; very old items folded away. */
 export function InboxPage() {
@@ -60,10 +88,114 @@ export function InboxPage() {
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : query.data.length === 0 ? (
         <EmptyState title={tab === 'pending' ? 'No pending approvals' : 'No items'} />
+      ) : tab === 'pending' ? (
+        <PendingList items={query.data} />
       ) : (
-        <ItemList items={query.data} pending={tab === 'pending'} />
+        <ItemList items={query.data} pending={false} />
       )}
     </>
+  );
+}
+
+/** Waiting items with a bulk-approve toolbar for clean timesheets. */
+function PendingList({ items }: { items: ApprovalItem[] }) {
+  const qc = useQueryClient();
+  const fmt = useMe().preferences.hoursFormat;
+  const eligible = useMemo(() => items.filter(bulkable), [items]);
+  const [selected, setSelected] = useState<Set<number>>(() => new Set());
+  const [confirming, setConfirming] = useState(false);
+  // Drop ids that left the list after a refresh.
+  const chosen = eligible.filter((i) => selected.has(i.id));
+  const allChosen = chosen.length === Math.min(eligible.length, BULK_APPROVE_MAX);
+  const toggle = (id: number) =>
+    setSelected((s) => {
+      const next = new Set(s);
+      if (next.has(id)) next.delete(id);
+      else if (next.size < BULK_APPROVE_MAX) next.add(id);
+      return next;
+    });
+
+  const bulk = useMutation({
+    mutationFn: () =>
+      api<BulkApproveResult>('/approvals/timesheets/bulk-approve', { method: 'POST', body: { timesheetIds: chosen.map((i) => i.id) } }),
+    onSuccess: (r) => {
+      setConfirming(false);
+      setSelected(new Set());
+      void qc.invalidateQueries({ queryKey: ['approvals'] });
+      void qc.invalidateQueries({ queryKey: keys.me });
+      void qc.invalidateQueries({ queryKey: keys.home });
+      if (r.approved.length) notifications.show({ color: 'green', message: `Approved ${plural(r.approved.length, 'timesheet')}.` });
+      if (r.skipped.length)
+        notifications.show({
+          color: 'orange',
+          title: `${plural(r.skipped.length, 'timesheet')} not approved`,
+          message: [...new Set(r.skipped.map((s) => s.reason))].join(' '),
+          autoClose: 10000,
+        });
+    },
+    onError: (e) => notifications.show({ color: 'red', message: errorText(e) }),
+  });
+
+  const selection: Selection = { enabled: eligible.length > 0, selected, toggle };
+  const totalHours = chosen.reduce((s, i) => s + i.quantity, 0);
+
+  return (
+    <SelectionContext.Provider value={selection}>
+      {eligible.length > 0 && (
+        <Card padding="sm" mb="md">
+          <Group justify="space-between" gap="sm">
+            <Checkbox
+              label={`Select timesheets without flags (${eligible.length})`}
+              checked={chosen.length > 0 && allChosen}
+              indeterminate={chosen.length > 0 && !allChosen}
+              onChange={() => setSelected(allChosen && chosen.length ? new Set() : new Set(eligible.slice(0, BULK_APPROVE_MAX).map((i) => i.id)))}
+            />
+            <Button color="green" leftSection={<IconChecks size={16} />} disabled={!chosen.length} onClick={() => setConfirming(true)}>
+              Approve selected{chosen.length ? ` (${chosen.length})` : ''}
+            </Button>
+          </Group>
+        </Card>
+      )}
+      <ItemList items={items} pending />
+      <Modal opened={confirming} onClose={() => setConfirming(false)} title={`Approve ${plural(chosen.length, 'timesheet')}?`} size="lg">
+        <Stack>
+          <Text size="sm">
+            {plural(new Set(chosen.map((i) => i.resource.id)).size, 'person', 'people')} · {fmtHours(totalHours, fmt)} h in total
+          </Text>
+          <ScrollArea.Autosize mah={320}>
+            <Table verticalSpacing={4} fz="sm">
+              <Table.Tbody>
+                {chosen.map((i) => (
+                  <Table.Tr key={i.id}>
+                    <Table.Td>{i.resource.name}</Table.Td>
+                    <Table.Td c="dimmed">
+                      {i.customerName} · {i.projectName}
+                    </Table.Td>
+                    <Table.Td>
+                      <WeekLabel weekStart={i.weekStart} size="xs" />
+                    </Table.Td>
+                    <Table.Td ta="right" className="num">
+                      {fmtHours(i.quantity, fmt)}
+                    </Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </ScrollArea.Autosize>
+          <Text size="xs" c="dimmed">
+            Note: Each goes to its next approver, or is approved if you're the last step.
+          </Text>
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => setConfirming(false)}>
+              Cancel
+            </Button>
+            <Button color="green" onClick={() => bulk.mutate()} loading={bulk.isPending}>
+              Approve {chosen.length}
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
+    </SelectionContext.Provider>
   );
 }
 
@@ -114,8 +246,27 @@ function WeekGroups({ items }: { items: ApprovalItem[] }) {
 }
 
 function ItemRow({ item }: { item: ApprovalItem }) {
+  const selection = useContext(SelectionContext);
+  if (!selection.enabled) return <ItemCard item={item} />;
+  const label = `Select ${item.resource.name}, ${item.projectName}`;
+  return (
+    <Group gap="sm" wrap="nowrap" align="center">
+      <Box w={20}>
+        {bulkable(item) && (
+          <Checkbox aria-label={label} checked={selection.selected.has(item.id)} onChange={() => selection.toggle(item.id)} />
+        )}
+      </Box>
+      <Box style={{ flex: 1, minWidth: 0 }}>
+        <ItemCard item={item} />
+      </Box>
+    </Group>
+  );
+}
+
+function ItemCard({ item }: { item: ApprovalItem }) {
   const me = useMe();
   const Icon = item.docType === 'timesheet' ? IconClock : IconReceipt;
+  const waiting = item.status.status === 'inApproval' || item.status.status === 'submitted';
   return (
     <Card component={Link} to={`/approvals/${item.docType}s/${item.id}`} padding="sm" withBorder>
       <Group justify="space-between" wrap="nowrap">
@@ -125,9 +276,16 @@ function ItemRow({ item }: { item: ApprovalItem }) {
             <Text fw={600} truncate>
               {item.resource.name}
             </Text>
-            <Text size="sm" c="dimmed" truncate>
-              {item.customerName} · {item.projectName}
-            </Text>
+            <Group gap={6} wrap="nowrap">
+              <Text size="sm" c="dimmed" truncate>
+                {item.customerName} · {item.projectName}
+              </Text>
+              {waiting && item.advisories > 0 && (
+                <Badge color="orange" variant="outline" size="sm" tt="none" leftSection={<IconAlertTriangle size={12} />} style={{ flexShrink: 0 }}>
+                  {plural(item.advisories, 'flag')}
+                </Badge>
+              )}
+            </Group>
           </Stack>
         </Group>
         <Group gap="sm" wrap="nowrap">
@@ -135,7 +293,7 @@ function ItemRow({ item }: { item: ApprovalItem }) {
             <Text fw={600} className="num">
               {item.docType === 'timesheet' ? fmtHours(item.quantity, me.preferences.hoursFormat) : fmtMoney(item.quantity, item.currency ?? '')}
             </Text>
-            {item.status.status === 'inApproval' || item.status.status === 'submitted' ? (
+            {waiting ? (
               item.waitingDays > 7 ? (
                 <Badge color="orange" variant="light" size="sm" tt="none">
                   Waiting {plural(item.waitingDays, 'day')}

@@ -123,7 +123,7 @@ function Review({ data }: { data: ExpenseReview }) {
                 </Table>
               )}
             </Card>
-            {data.canDecide && !phone && <DecisionBar onApprove={() => decision.approve.mutate()} onReject={() => setRejecting(true)} approving={decision.approve.isPending} />}
+            {data.canDecide && !phone && <DecisionBar decision={decision} onReject={() => setRejecting(true)} />}
           </Stack>
         </Grid.Col>
         <Grid.Col span={{ base: 12, lg: 4 }}>
@@ -139,7 +139,7 @@ function Review({ data }: { data: ExpenseReview }) {
         </Grid.Col>
       </Grid>
       {data.canDecide && phone && (
-        <DecisionBar sticky onApprove={() => decision.approve.mutate()} onReject={() => setRejecting(true)} approving={decision.approve.isPending} />
+        <DecisionBar sticky decision={decision} onReject={() => setRejecting(true)} />
       )}
       <RejectSheet
         opened={rejecting}

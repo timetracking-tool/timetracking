@@ -1,11 +1,14 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, HttpException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   addDays,
   ApprovalItem,
   ApprovalTab,
+  BulkApproveResult,
+  Cell,
   daysBetween,
   DecisionResult,
   DocType,
+  ExpenseLine,
   ExpenseReview,
   isWeekend,
   StatusCode,
@@ -21,7 +24,7 @@ import {
   RouteLogRepository,
   TimesheetsRepository,
 } from '../../db/repositories';
-import type { ExpenseHeader, TimeSheetHeader, UserMaster } from '../../db/tables';
+import type { ExpenseHeader, ProjectTasks, TimeSheetHeader, UserMaster } from '../../db/tables';
 import { expenseRoute, ExpensesService } from '../expenses/expenses.service';
 import { ReceiptsService } from '../expenses/receipts.service';
 import { TimeService } from '../time/time.service';
@@ -83,18 +86,8 @@ export class ApprovalsService {
     const tasks = await this.projects.findTasks(h.tsh_ProjectID);
     const cells = await this.time.cellsOf(id);
 
-    const flags: string[] = [];
-    const dayTotal = (d: string) => cells.filter((c) => c.date === d).reduce((s, c) => s + c.billable + c.nonBillable, 0);
-    const label = (d: string) => new Date(`${d}T00:00:00Z`).toUTCString().slice(0, 11);
-    for (const d of days) {
-      const total = dayTotal(d);
-      if (isWeekend(d) && total > 0) flags.push(`${label(d)} has ${round2(total)} h (weekend)`);
-      if (total > 10) flags.push(`${label(d)} has ${round2(total)} h`);
-      if (!isWeekend(d) && total === 0) flags.push(`${label(d)} has no hours`);
-    }
-    const leaveIds = new Set(tasks.filter((t) => ['Holiday', 'Vacation'].includes(t.task_name)).map((t) => t.task_id));
-    const leave = cells.filter((c) => leaveIds.has(c.taskId)).reduce((s, c) => s + c.nonBillable + c.billable, 0);
-    if (leave > 0) flags.push(`${round2(leave)} h of leave`);
+    const flags = timesheetFlags(weekStart, cells, tasks);
+    const leaveIds = leaveTaskIds(tasks);
 
     const others = (await this.timesheets.findHeaders({ resourceId: h.tsh_ResourceID, weekStart: h.tsh_StartWeekDate }))
       .filter((o) => o.tsh_ID !== id);
@@ -144,16 +137,7 @@ export class ApprovalsService {
     await this.assertCanView(user, route, id, 'E');
     const names = await this.workflow.names();
     const lines = await this.expenseService.lines(id);
-    const flags: string[] = [];
-    lines.forEach((l) => {
-      if (isWeekend(l.date)) flags.push(`${l.categoryName} on ${l.date} is on a weekend`);
-    });
-    const seen = new Set<string>();
-    lines.forEach((l) => {
-      const key = `${l.date}:${l.amount}`;
-      if (seen.has(key)) flags.push(`Possible duplicate: ${l.amount} on ${l.date}`);
-      seen.add(key);
-    });
+    const flags = expenseFlags(lines);
     return {
       item: await this.expenseItem(h, names),
       description: h.exh_Description,
@@ -170,22 +154,7 @@ export class ApprovalsService {
 
   async approve(user: UserMaster, docType: DocType, id: number): Promise<DecisionResult> {
     const names = await this.workflow.names();
-    if (docType === 'timesheet') {
-      const h = await this.decidableTimesheet(user, id);
-      const route = tsRoute(h);
-      const next = this.workflow.afterApprove(h.tsh_Status, route);
-      const updated = await this.timesheets.updateHeader(id, {
-        tsh_Status: next.code,
-        tsh_NextApproval: next.next,
-        tsh_StatusDate: new Date(),
-        tsh_ApprovedBy: next.code === StatusCode.Approved ? user.usr_ID : h.tsh_ApprovedBy,
-      });
-      await this.workflow.log('T', id, h.tsh_ApprovingRouteID, h.tsh_Status, next.code, user.usr_ID);
-      return {
-        status: this.workflow.statusInfo(updated.tsh_Status, route, updated.tsh_NextApproval, updated.tsh_Paid, names),
-        message: next.next ? `Approved. Forwarded to ${names.get(next.next) ?? next.next}.` : 'Approved.',
-      };
-    }
+    if (docType === 'timesheet') return this.approveTimesheet(user, await this.decidableTimesheet(user, id), names);
     const h = await this.decidableExpense(user, id);
     const route = expenseRoute(h);
     const next = this.workflow.afterApprove(h.exh_Status!, route);
@@ -200,6 +169,47 @@ export class ApprovalsService {
     await this.workflow.log('E', id, h.exh_RouteID, h.exh_Status, next.code, user.usr_ID);
     return {
       status: this.workflow.statusInfo(updated.exh_Status, route, updated.exh_NextApproval, updated.exh_paid, names),
+      message: next.next ? `Approved. Forwarded to ${names.get(next.next) ?? next.next}.` : 'Approved.',
+    };
+  }
+
+  /**
+   * NF-24: approves each timesheet that is still mine and has no advisories; the rest
+   * are skipped with a reason, so one stale row doesn't block the others.
+   */
+  async bulkApprove(user: UserMaster, ids: number[]): Promise<BulkApproveResult> {
+    const names = await this.workflow.names();
+    const result: BulkApproveResult = { approved: [], skipped: [] };
+    for (const id of [...new Set(ids)]) {
+      try {
+        const h = await this.decidableTimesheet(user, id);
+        const flags = timesheetFlags(isoOf(h.tsh_StartWeekDate), await this.time.cellsOf(id), await this.projects.findTasks(h.tsh_ProjectID));
+        if (flags.length) {
+          result.skipped.push({ id, reason: `Has ${flags.length === 1 ? 'a flag' : `${flags.length} flags`}. Review it on its own.` });
+          continue;
+        }
+        const r = await this.approveTimesheet(user, h, names);
+        result.approved.push({ id, message: r.message });
+      } catch (e) {
+        if (!(e instanceof HttpException)) throw e;
+        result.skipped.push({ id, reason: e.message });
+      }
+    }
+    return result;
+  }
+
+  private async approveTimesheet(user: UserMaster, h: TimeSheetHeader, names: Map<string, string>): Promise<DecisionResult> {
+    const route = tsRoute(h);
+    const next = this.workflow.afterApprove(h.tsh_Status, route);
+    const updated = await this.timesheets.updateHeader(h.tsh_ID, {
+      tsh_Status: next.code,
+      tsh_NextApproval: next.next,
+      tsh_StatusDate: new Date(),
+      tsh_ApprovedBy: next.code === StatusCode.Approved ? user.usr_ID : h.tsh_ApprovedBy,
+    });
+    await this.workflow.log('T', h.tsh_ID, h.tsh_ApprovingRouteID, h.tsh_Status, next.code, user.usr_ID);
+    return {
+      status: this.workflow.statusInfo(updated.tsh_Status, route, updated.tsh_NextApproval, updated.tsh_Paid, names),
       message: next.next ? `Approved. Forwarded to ${names.get(next.next) ?? next.next}.` : 'Approved.',
     };
   }
@@ -256,6 +266,8 @@ export class ApprovalsService {
     const project = await this.projects.findProject(h.tsh_ProjectID);
     const customer = project && (await this.projects.findCustomer(project.proj_customerid));
     const since = await this.waitingSince(h.tsh_ID, 'T', h.tsh_SubmittedDate);
+    const weekStart = isoOf(h.tsh_StartWeekDate);
+    const flags = timesheetFlags(weekStart, await this.time.cellsOf(h.tsh_ID), await this.projects.findTasks(h.tsh_ProjectID));
     return {
       docType: 'timesheet',
       id: h.tsh_ID,
@@ -263,13 +275,14 @@ export class ApprovalsService {
       projectId: h.tsh_ProjectID,
       projectName: project?.proj_name ?? '',
       customerName: customer?.cust_Name ?? '',
-      weekStart: isoOf(h.tsh_StartWeekDate),
+      weekStart,
       weekEnd: isoOf(h.tsh_EndWeekDate),
       quantity: round2(h.tsh_TotalHrs),
       currency: null,
       status: this.workflow.statusInfo(h.tsh_Status, tsRoute(h), h.tsh_NextApproval, h.tsh_Paid, names),
       waitingSince: since?.toISOString() ?? null,
       waitingDays: since && pending(h.tsh_Status) ? Math.max(0, daysBetween(isoOf(since), todayIso())) : 0,
+      advisories: flags.length,
     };
   }
 
@@ -292,6 +305,7 @@ export class ApprovalsService {
       status: this.workflow.statusInfo(h.exh_Status, expenseRoute(h), h.exh_NextApproval, h.exh_paid, names),
       waitingSince: since?.toISOString() ?? null,
       waitingDays: since && pending(h.exh_Status) ? Math.max(0, daysBetween(isoOf(since), todayIso())) : 0,
+      advisories: expenseFlags(await this.expenseService.lines(h.exh_ID)).length,
     };
   }
 
@@ -299,4 +313,40 @@ export class ApprovalsService {
     const logs = await this.routeLog.findForDocument(id, kind);
     return logs.at(-1)?.rtl_Date ?? submitted;
   }
+}
+
+const leaveTaskIds = (tasks: ProjectTasks[]) =>
+  new Set(tasks.filter((t) => ['Holiday', 'Vacation'].includes(t.task_name)).map((t) => t.task_id));
+
+const dayLabel = (d: string) => new Date(`${d}T00:00:00Z`).toUTCString().slice(0, 11);
+
+/** NF-26 advisories: weekend hours, days over 10 h, empty weekdays, leave. */
+export function timesheetFlags(weekStart: string, cells: Cell[], tasks: ProjectTasks[]): string[] {
+  const flags: string[] = [];
+  const dayTotal = (d: string) => cells.filter((c) => c.date === d).reduce((s, c) => s + c.billable + c.nonBillable, 0);
+  for (const d of weekDays(weekStart)) {
+    const total = dayTotal(d);
+    if (isWeekend(d) && total > 0) flags.push(`${dayLabel(d)} has ${round2(total)} h (weekend)`);
+    if (total > 10) flags.push(`${dayLabel(d)} has ${round2(total)} h`);
+    if (!isWeekend(d) && total === 0) flags.push(`${dayLabel(d)} has no hours`);
+  }
+  const leaveIds = leaveTaskIds(tasks);
+  const leave = cells.filter((c) => leaveIds.has(c.taskId)).reduce((s, c) => s + c.nonBillable + c.billable, 0);
+  if (leave > 0) flags.push(`${round2(leave)} h of leave`);
+  return flags;
+}
+
+/** Weekend lines and possible duplicates (same day and amount). */
+export function expenseFlags(lines: ExpenseLine[]): string[] {
+  const flags: string[] = [];
+  lines.forEach((l) => {
+    if (isWeekend(l.date)) flags.push(`${l.categoryName} on ${l.date} is on a weekend`);
+  });
+  const seen = new Set<string>();
+  lines.forEach((l) => {
+    const key = `${l.date}:${l.amount}`;
+    if (seen.has(key)) flags.push(`Possible duplicate: ${l.amount} on ${l.date}`);
+    seen.add(key);
+  });
+  return flags;
 }

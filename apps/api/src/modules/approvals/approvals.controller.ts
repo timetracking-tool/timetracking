@@ -1,5 +1,14 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
-import { approvalTab, ApprovalTab, docType, DocType, rejectRequest, RejectRequest } from '@timetrax/shared';
+import {
+  approvalTab,
+  ApprovalTab,
+  bulkApproveRequest,
+  BulkApproveRequest,
+  docType,
+  DocType,
+  rejectRequest,
+  RejectRequest,
+} from '@timetrax/shared';
 import { CurrentUser } from '../../common/auth/decorators';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe';
 import type { UserMaster } from '../../db/tables';
@@ -31,6 +40,11 @@ export class ApprovalsController {
   @Get('expenses/:id')
   expense(@CurrentUser() user: UserMaster, @Param('id', ParseIntPipe) id: number) {
     return this.approvals.reviewExpense(user, id);
+  }
+
+  @Post('timesheets/bulk-approve')
+  bulkApprove(@CurrentUser() user: UserMaster, @Body(new ZodValidationPipe(bulkApproveRequest)) body: BulkApproveRequest) {
+    return this.approvals.bulkApprove(user, body.timesheetIds);
   }
 
   @Post(':docs/:id/approve')
