@@ -1,7 +1,8 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   addDays,
   Cell,
+  DecisionResult,
   EXPECTED_WEEK_HOURS,
   isEditableStatus,
   isoWeekNumber,
@@ -29,7 +30,7 @@ import {
   TimesheetsRepository,
 } from '../../db/repositories';
 import { ExpenseHeader, LEAVE_TASKS, ProjectMaster, RouteType, TimeSheetHeader, UserMaster } from '../../db/tables';
-import { compactRoute, routeOfApproval, toSlots, WorkflowService } from '../workflow/workflow.service';
+import { compactRoute, recallRefusal, routeOfApproval, toSlots, WorkflowService } from '../workflow/workflow.service';
 import { expenseRoute } from '../expenses/expenses.service';
 
 const headerRoute = (h: TimeSheetHeader) =>
@@ -127,6 +128,28 @@ export class TimeService {
     return { submitted };
   }
 
+  /**
+   * NF-11: back to draft while the first approver hasn't acted (status 20; any decision
+   * moves it to 30, 90 or 15). Logged as 20 → 10 with no approver.
+   */
+  async recall(user: UserMaster, timesheetId: number): Promise<DecisionResult> {
+    const h = await this.timesheets.findHeaderById(timesheetId);
+    if (!h) throw new NotFoundException('Timesheet not found.');
+    if (h.tsh_ResourceID.trim() !== user.usr_ID) throw new ForbiddenException('This timesheet belongs to someone else.');
+    if (h.tsh_Status !== StatusCode.Submitted) throw new ConflictException(recallRefusal(statusFromCode(h.tsh_Status)));
+    const updated = await this.timesheets.updateHeader(timesheetId, {
+      tsh_Status: StatusCode.New,
+      tsh_NextApproval: null,
+      tsh_StatusDate: new Date(),
+    });
+    await this.workflow.log('T', timesheetId, h.tsh_ApprovingRouteID, h.tsh_Status, StatusCode.New, null);
+    const names = await this.workflow.names();
+    return {
+      status: this.workflow.statusInfo(updated.tsh_Status, [], null, updated.tsh_Paid, names),
+      message: 'Recalled. The timesheet is a draft again.',
+    };
+  }
+
   async list(user: UserMaster, filter: TimesheetFilter, projectId?: number): Promise<TimesheetListItem[]> {
     const names = await this.workflow.names();
     const headers = await this.timesheets.findHeaders({ resourceId: user.usr_ID, projectId });
@@ -154,7 +177,8 @@ export class TimeService {
         billableHours: round2(billable),
         status: this.workflow.statusInfo(h.tsh_Status, headerRoute(h), h.tsh_NextApproval, h.tsh_Paid, names),
         rejectComments: status === 'rejected' ? h.tsh_RejectComments : null,
-        submittedDate: timestampOrNull(h.tsh_SubmittedDate),
+        // A recalled draft keeps tsh_SubmittedDate (audit); it isn't shown as submitted.
+        submittedDate: status === 'draft' ? null : timestampOrNull(h.tsh_SubmittedDate),
         dueDate: isoOf(h.tsh_DueDate ?? h.tsh_EndWeekDate),
       });
     }
@@ -175,7 +199,7 @@ export class TimeService {
     return {
       week: { weekStart, weekEnd: view.weekEnd, weekNumber: view.weekNumber, days: view.days },
       project,
-      submittedDate: timestampOrNull(header?.tsh_SubmittedDate),
+      submittedDate: project.status.status === 'draft' ? null : timestampOrNull(header?.tsh_SubmittedDate),
       paidDate: timestampOrNull(header?.tsh_TimeSheet_PaidDate),
       timeline: header
         ? await this.workflow.timeline('T', header.tsh_ID, header.tsh_Status, headerRoute(header), header.tsh_SubmittedDate, names)
@@ -287,7 +311,7 @@ export class TimeService {
       statusReportDone: !!report,
       assignmentEnds: toDate && toDate.getTime() > 0 ? isoOf(toDate) : null,
       lastWeekHours: round2(lastWeek?.tsh_TotalHrs ?? 0),
-      allowedActions: editable ? ['save', 'submit'] : [],
+      allowedActions: editable ? ['save', 'submit'] : code === StatusCode.Submitted ? ['recall'] : [],
     };
   }
 

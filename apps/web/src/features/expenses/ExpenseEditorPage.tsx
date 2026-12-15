@@ -24,6 +24,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApprovalTimeline } from '@/components/ApprovalTimeline';
 import { PageHeader } from '@/components/PageHeader';
+import { RecallButton } from '@/components/RecallButton';
 import { ResponsiveSheet } from '@/components/ResponsiveSheet';
 import { ErrorState, LoadingState } from '@/components/States';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -217,9 +218,20 @@ function Editor({ report }: { report: ExpenseReport }) {
         badge={<StatusBadge status={report.status} />}
         back="/expenses"
         actions={
-          <Button variant="subtle" component={Link} to={`/time/${report.weekStart}`}>
-            Week's timesheet
-          </Button>
+          <Group gap="sm">
+            <Button variant="subtle" component={Link} to={`/time/${report.weekStart}`}>
+              Week's timesheet
+            </Button>
+            {report.allowedActions.includes('recall') && (
+              <RecallButton<ExpenseReport>
+                path={`/expense-reports/${report.id}/recall`}
+                onRecalled={(r) => {
+                  refresh(r);
+                  void qc.invalidateQueries({ queryKey: ['approvals'] });
+                }}
+              />
+            )}
+          </Group>
         }
       />
       {report.status.status === 'rejected' && report.rejectComments && (

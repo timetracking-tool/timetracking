@@ -1,10 +1,11 @@
 import { Alert, Button, Card, Grid, Group, Stack, Text, Title } from '@mantine/core';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { isValidWeekStart, timesheetDetail, TimesheetDetail, WeekView } from '@timetrax/shared';
 import { useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { ApprovalTimeline } from '@/components/ApprovalTimeline';
 import { PageHeader } from '@/components/PageHeader';
+import { RecallButton } from '@/components/RecallButton';
 import { ErrorState, LoadingState } from '@/components/States';
 import { StatusBadge } from '@/components/StatusBadge';
 import { WeekLabel } from '@/components/WeekLabel';
@@ -27,6 +28,7 @@ export function DetailPage() {
     enabled: valid,
   });
   const phone = useIsPhone();
+  const qc = useQueryClient();
   const [target, setTarget] = useState<EntryTarget | null>(null);
 
   if (!valid) return <Navigate to="/time/history" replace />;
@@ -50,9 +52,20 @@ export function DetailPage() {
         badge={<StatusBadge status={project.status} />}
         back="/time/history"
         actions={
-          <Button variant="default" component={Link} to={`/time/${week.weekStart}`}>
-            Back to week
-          </Button>
+          <Group gap="sm">
+            {project.allowedActions.includes('recall') && project.timesheetId && (
+              <RecallButton
+                path={`/timesheets/${project.timesheetId}/recall`}
+                onRecalled={() => {
+                  for (const key of ['timesheet', 'week', 'timesheets', 'approvals', 'home', 'me'])
+                    void qc.invalidateQueries({ queryKey: [key] });
+                }}
+              />
+            )}
+            <Button variant="default" component={Link} to={`/time/${week.weekStart}`}>
+              Back to week
+            </Button>
+          </Group>
         }
       />
       {project.status.status === 'rejected' && (

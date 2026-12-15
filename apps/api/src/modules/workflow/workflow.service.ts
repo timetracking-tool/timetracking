@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   approvalLevel,
+  DocStatus,
   PersonRef,
   StatusCode,
   StatusInfo,
@@ -144,6 +145,13 @@ export class WorkflowService {
     });
     return steps;
   }
+}
+
+/** Why a document can't be recalled (NF-11: only at status 20). */
+export function recallRefusal(status: DocStatus): string {
+  if (status === 'inApproval' || status === 'approved') return 'An approver has already acted on it, so it can’t be recalled.';
+  if (status === 'rejected') return 'It was sent back, so you can edit it already.';
+  return 'Only submitted items can be recalled.';
 }
 
 /** The paid literal isn't determined; anything other than 'N' or empty counts as paid. */

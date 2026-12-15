@@ -51,6 +51,11 @@ export class TimeController {
     return this.time.submit(user, body);
   }
 
+  @Post('timesheets/:id/recall')
+  recall(@CurrentUser() user: UserMaster, @Param('id', ParseIntPipe) id: number) {
+    return this.time.recall(user, id);
+  }
+
   @Get('timesheets')
   list(
     @CurrentUser() user: UserMaster,

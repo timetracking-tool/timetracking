@@ -48,6 +48,11 @@ export class ExpensesController {
     return this.expenses.submit(user, id);
   }
 
+  @Post(':id/recall')
+  recall(@CurrentUser() user: UserMaster, @Param('id', ParseIntPipe) id: number) {
+    return this.expenses.recall(user, id);
+  }
+
   @Delete(':id')
   @HttpCode(204)
   remove(@CurrentUser() user: UserMaster, @Param('id', ParseIntPipe) id: number) {

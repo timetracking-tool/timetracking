@@ -23,7 +23,8 @@ export const taskRow = z.object({
 });
 export type TaskRow = z.infer<typeof taskRow>;
 
-export const timesheetAction = z.enum(['save', 'submit']);
+/** recall: submitted and nobody has acted yet (status 20, NF-11). */
+export const timesheetAction = z.enum(['save', 'submit', 'recall']);
 export type TimesheetAction = z.infer<typeof timesheetAction>;
 
 /** The project's expense report for the week, summarised beside its hours. */

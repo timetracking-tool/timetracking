@@ -67,7 +67,7 @@ export const readReceiptsResult = z.object({
 });
 export type ReadReceiptsResult = z.infer<typeof readReceiptsResult>;
 
-export const expenseAction = z.enum(['save', 'submit', 'delete']);
+export const expenseAction = z.enum(['save', 'submit', 'delete', 'recall']);
 export type ExpenseAction = z.infer<typeof expenseAction>;
 
 export const expenseReport = z.object({

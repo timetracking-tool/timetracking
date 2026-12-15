@@ -15,7 +15,7 @@ import {
 import { fromIso, isoOf, round2 } from '../../common/dates';
 import { ExpensesRepository, ProjectsRepository, ReferenceRepository, TimesheetsRepository } from '../../db/repositories';
 import { ExpenseHeader, RouteType, UserMaster } from '../../db/tables';
-import { compactRoute, routeOfApproval, toSlots, WorkflowService } from '../workflow/workflow.service';
+import { compactRoute, recallRefusal, routeOfApproval, toSlots, WorkflowService } from '../workflow/workflow.service';
 import { ReceiptsService } from './receipts.service';
 
 export const expenseRoute = (h: ExpenseHeader) =>
@@ -170,7 +170,7 @@ export class ExpensesService {
       exh_Status: StatusCode.Submitted,
       exh_StatusDate: now,
       exh_SubmittedDate: now,
-      exh_resubmittedDate: status === 'rejected' ? now : h.exh_resubmittedDate,
+      exh_resubmittedDate: h.exh_SubmittedDate ? now : h.exh_resubmittedDate, // after a rejection or a recall
       exh_RouteID: routeRow!.rta_RouteId,
       exh_NextApproval: route[0]!,
       exh_Route1: slots[0],
@@ -180,6 +180,19 @@ export class ExpensesService {
       exh_Route5: slots[4],
     });
     await this.workflow.log('E', id, routeRow!.rta_RouteId, h.exh_Status, StatusCode.Submitted, null);
+    return this.toReport(updated, user.usr_ID);
+  }
+
+  /** NF-11: back to draft while the first approver hasn't acted (status 20). */
+  async recall(user: UserMaster, id: number): Promise<ExpenseReport> {
+    const h = await this.owned(user, id);
+    if (h.exh_Status !== StatusCode.Submitted) throw new ConflictException(recallRefusal(statusFromCode(h.exh_Status)));
+    const updated = await this.expenses.updateHeader(id, {
+      exh_Status: StatusCode.New,
+      exh_NextApproval: null,
+      exh_StatusDate: new Date(),
+    });
+    await this.workflow.log('E', id, h.exh_RouteID, h.exh_Status, StatusCode.New, null);
     return this.toReport(updated, user.usr_ID);
   }
 
@@ -253,7 +266,9 @@ export class ExpensesService {
       timeline: submitted ? await this.workflow.timeline('E', h.exh_ID, h.exh_Status, route, h.exh_SubmittedDate, names) : [],
       allowedActions: editable
         ? ['save', 'submit', ...(h.exh_Status === StatusCode.New && !h.exh_SubmittedDate ? (['delete'] as const) : [])]
-        : [],
+        : h.exh_Status === StatusCode.Submitted
+          ? ['recall']
+          : [],
     };
   }
 
