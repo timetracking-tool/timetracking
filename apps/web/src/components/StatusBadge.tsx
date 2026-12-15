@@ -20,6 +20,8 @@ const STYLE: Record<DocStatus, { label: string; color: string; Icon: typeof Icon
   rejected: { label: 'Rejected', color: 'red', Icon: IconArrowBackUp },
 };
 
+const FULL_LABEL = { root: { flexShrink: 0, minWidth: 'max-content' }, label: { overflow: 'visible' } } as const;
+
 /** Status is always icon + label + colour (frontend-design §6.2). "Draft" is legacy "New" (10). */
 export function StatusBadge({ status, size = 'md' }: { status: StatusInfo | DocStatus; size?: 'sm' | 'md' }) {
   const info = typeof status === 'string' ? null : status;
@@ -29,7 +31,8 @@ export function StatusBadge({ status, size = 'md' }: { status: StatusInfo | DocS
   if (key === 'inApproval' && info?.step) label = `In approval · step ${info.step} of ${info.steps}`;
   const iconSize = size === 'sm' ? 12 : 14;
   return (
-    <Group gap={4} wrap="nowrap" display="inline-flex">
+    // Never truncated: in tight table columns the badge keeps its full label.
+    <Group gap={4} wrap="nowrap" display="inline-flex" style={{ flexShrink: 0 }}>
       <Badge
         size={size}
         color={s.color}
@@ -37,11 +40,12 @@ export function StatusBadge({ status, size = 'md' }: { status: StatusInfo | DocS
         leftSection={<s.Icon size={iconSize} stroke={2.2} aria-hidden />}
         tt="none"
         fw={600}
+        styles={FULL_LABEL}
       >
         {label}
       </Badge>
       {info?.paid && (
-        <Badge size={size} color="teal" leftSection={<IconCash size={iconSize} aria-hidden />} tt="none" fw={600}>
+        <Badge size={size} color="teal" leftSection={<IconCash size={iconSize} aria-hidden />} tt="none" fw={600} styles={FULL_LABEL}>
           Paid
         </Badge>
       )}

@@ -85,47 +85,60 @@ export function HistoryPage() {
         </Stack>
       ) : (
         <Card padding={0}>
+          <Table.ScrollContainer minWidth={700} type="native">
           <Table highlightOnHover verticalSpacing="sm">
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>Week</Table.Th>
                 <Table.Th>Project</Table.Th>
-                <Table.Th ta="right">Total</Table.Th>
-                <Table.Th ta="right">Billable</Table.Th>
-                <Table.Th miw={190}>Status</Table.Th>
-                <Table.Th>With / note</Table.Th>
+                <Table.Th ta="right">Hours</Table.Th>
+                <Table.Th>Status</Table.Th>
                 <Table.Th>Submitted</Table.Th>
-                <Table.Th />
+                {/* Below 1200 px the row itself opens the timesheet. */}
+                <Table.Th visibleFrom="lg" />
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {query.data.map((t) => (
                 <Table.Tr key={t.timesheetId} style={{ cursor: 'pointer' }} onClick={() => navigate(linkFor(t))}>
-                  <Table.Td>
-                    <WeekLabel weekStart={t.weekStart} size="sm" />
+                  <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                    <WeekLabel weekStart={t.weekStart} size="sm" stacked />
                   </Table.Td>
-                  <Table.Td>
-                    {t.customerName} · {t.projectName}
-                  </Table.Td>
-                  <Table.Td ta="right" className="num" style={{ whiteSpace: 'nowrap' }}>
-                    {fmtHours(t.totalHours)} h
-                  </Table.Td>
-                  <Table.Td ta="right" className="num" style={{ whiteSpace: 'nowrap' }}>
-                    {fmtHours(t.billableHours)} h
-                  </Table.Td>
-                  <Table.Td>
-                    <StatusBadge status={t.status} size="sm" />
-                  </Table.Td>
-                  <Table.Td maw={260}>
-                    <Text size="sm" c={t.status.status === 'rejected' ? 'var(--tt-danger)' : 'dimmed'} truncate>
-                      {withNote(t)}
+                  <Table.Td miw={140}>
+                    <Text size="sm" fw={500} lineClamp={2} title={t.projectName}>
+                      {t.projectName}
                     </Text>
+                    <Text size="xs" c="dimmed" lineClamp={1}>
+                      {t.customerName}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>
+                    <Text size="sm" className="num">
+                      {fmtHours(t.totalHours)} h
+                    </Text>
+                    <Text size="xs" c="dimmed" className="num">
+                      {fmtHours(t.billableHours)} billable
+                    </Text>
+                  </Table.Td>
+                  <Table.Td miw={140} maw={260}>
+                    <StatusBadge status={t.status} size="sm" />
+                    {withNote(t) && (
+                      <Text
+                        size="xs"
+                        mt={2}
+                        c={t.status.status === 'rejected' ? 'var(--tt-danger)' : 'dimmed'}
+                        lineClamp={2}
+                        title={withNote(t)}
+                      >
+                        {withNote(t)}
+                      </Text>
+                    )}
                   </Table.Td>
                   <Table.Td>
                     <Text size="sm" style={{ whiteSpace: 'nowrap' }}>{t.submittedDate ? fmtStamp(t.submittedDate) : '—'}</Text>
                   </Table.Td>
-                  <Table.Td>
-                    <Anchor component={Link} to={linkFor(t)} size="sm" onClick={(e) => e.stopPropagation()}>
+                  <Table.Td ta="right" visibleFrom="lg">
+                    <Anchor component={Link} to={linkFor(t)} size="sm" onClick={(e) => e.stopPropagation()} style={{ whiteSpace: 'nowrap' }}>
                       {t.status.status === 'rejected' ? 'Fix and resubmit' : t.status.status === 'draft' ? 'Continue' : 'View'}
                     </Anchor>
                   </Table.Td>
@@ -133,6 +146,7 @@ export function HistoryPage() {
               ))}
             </Table.Tbody>
           </Table>
+          </Table.ScrollContainer>
         </Card>
       )}
     </>

@@ -20,6 +20,8 @@ const FILTERS: { value: TimesheetFilter; label: string }[] = [
   { value: 'approved', label: 'Approved' },
 ];
 
+const NOWRAP = { whiteSpace: 'nowrap' } as const;
+
 const actionLabel = (r: ExpenseReportSummary) =>
   r.status.status === 'draft' ? 'Continue' : r.status.status === 'rejected' ? 'Fix and resubmit' : 'View';
 
@@ -81,45 +83,66 @@ export function ExpensesPage() {
         </Stack>
       ) : (
         <Card padding={0}>
+          <Table.ScrollContainer minWidth={700} type="native">
           <Table highlightOnHover verticalSpacing="sm">
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>Week</Table.Th>
                 <Table.Th>Project</Table.Th>
                 <Table.Th>Description</Table.Th>
-                <Table.Th ta="right">Amount</Table.Th>
-                <Table.Th ta="right">Converted</Table.Th>
+                <Table.Th ta="right" style={NOWRAP}>
+                  Amount
+                </Table.Th>
                 <Table.Th>Status</Table.Th>
-                <Table.Th>With</Table.Th>
-                <Table.Th />
+                {/* Below 1200 px the row itself opens the report. */}
+                <Table.Th visibleFrom="lg" />
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
               {query.data.map((r) => (
                 <Table.Tr key={r.id} style={{ cursor: 'pointer' }} onClick={() => navigate(`/expenses/${r.id}`)}>
-                  <Table.Td>
-                    <WeekLabel weekStart={r.weekStart} size="sm" />
+                  <Table.Td style={NOWRAP}>
+                    <WeekLabel weekStart={r.weekStart} size="sm" stacked />
                   </Table.Td>
-                  <Table.Td>
-                    {r.customerName} · {r.projectName}
-                  </Table.Td>
-                  <Table.Td>{r.description}</Table.Td>
-                  <Table.Td ta="right" className="num">
-                    {fmtMoney(r.total, r.currency)}
-                  </Table.Td>
-                  <Table.Td ta="right" className="num">
-                    {r.currency !== r.expenseCurrency ? fmtMoney(r.convertedTotal, r.expenseCurrency) : '—'}
-                  </Table.Td>
-                  <Table.Td>
-                    <StatusBadge status={r.status} size="sm" />
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm" c={r.rejectComments ? 'var(--tt-danger)' : 'dimmed'} truncate maw={220}>
-                      {r.rejectComments ?? r.status.nextApprover ?? ''}
+                  <Table.Td miw={140}>
+                    <Text size="sm" fw={500} lineClamp={2} title={r.projectName}>
+                      {r.projectName}
+                    </Text>
+                    <Text size="xs" c="dimmed" lineClamp={1}>
+                      {r.customerName}
                     </Text>
                   </Table.Td>
-                  <Table.Td onClick={(e) => e.stopPropagation()}>
-                    <Group gap="sm" wrap="nowrap">
+                  <Table.Td miw={140}>
+                    <Text size="sm" lineClamp={2} title={r.description}>
+                      {r.description}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td ta="right" style={NOWRAP}>
+                    <Text size="sm" className="num">
+                      {fmtMoney(r.total, r.currency)}
+                    </Text>
+                    {r.currency !== r.expenseCurrency && (
+                      <Text size="xs" c="dimmed" className="num" title="Converted">
+                        {fmtMoney(r.convertedTotal, r.expenseCurrency)}
+                      </Text>
+                    )}
+                  </Table.Td>
+                  <Table.Td miw={140} maw={240}>
+                    <StatusBadge status={r.status} size="sm" />
+                    {(r.rejectComments || r.status.nextApprover) && (
+                      <Text
+                        size="xs"
+                        mt={2}
+                        c={r.rejectComments ? 'var(--tt-danger)' : 'dimmed'}
+                        lineClamp={2}
+                        title={r.rejectComments ?? undefined}
+                      >
+                        {r.rejectComments ?? `With ${r.status.nextApprover}`}
+                      </Text>
+                    )}
+                  </Table.Td>
+                  <Table.Td ta="right" visibleFrom="lg" onClick={(e) => e.stopPropagation()}>
+                    <Group gap="sm" wrap="nowrap" justify="flex-end">
                       <Anchor component={Link} to={`/expenses/${r.id}`} size="sm">
                         {actionLabel(r)}
                       </Anchor>
@@ -134,6 +157,7 @@ export function ExpensesPage() {
               ))}
             </Table.Tbody>
           </Table>
+          </Table.ScrollContainer>
         </Card>
       )}
     </>
