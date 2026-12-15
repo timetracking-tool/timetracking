@@ -42,7 +42,7 @@ export function ExpensesPage() {
 
   const newButton = (
     <Button component={Link} to="/expenses/new" leftSection={<IconPlus size={16} />}>
-      New expense report
+      New expense
     </Button>
   );
 
@@ -55,7 +55,7 @@ export function ExpensesPage() {
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : !query.data.length ? (
-        <EmptyState title="No expense reports." action={newButton} />
+        <EmptyState title="No expenses." action={newButton} />
       ) : phone ? (
         <Stack gap="sm">
           {query.data.map((r) => (

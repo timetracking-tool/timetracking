@@ -21,16 +21,14 @@ export const fmtDom = (iso: string) => String(parseIso(iso).getUTCDate());
 export const fmtStamp = (ts: string) => stampFmt.format(new Date(ts));
 export const fmtTime = (d: Date) => timeFmt.format(d);
 
-/** "7–13 Dec" or "30 Nov – 6 Dec" */
-export function fmtRange(weekStart: string): string {
-  const end = weekEndOf(weekStart);
-  const s = parseIso(weekStart);
-  const e = parseIso(end);
-  if (s.getUTCMonth() === e.getUTCMonth()) return `${s.getUTCDate()}–${shortFmt.format(e)}`;
-  return `${shortFmt.format(s)} – ${shortFmt.format(e)}`;
-}
+// Day-month-year in every locale, so ranges never read as "14–Dec 20".
+const fullDateFmt = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
-/** "Week 50 · 7–13 Dec" (range first, week number secondary) */
+/** "7 Dec 2026 – 13 Dec 2026" */
+export const fmtRange = (weekStart: string): string =>
+  `${fullDateFmt.format(parseIso(weekStart))} – ${fullDateFmt.format(parseIso(weekEndOf(weekStart)))}`;
+
+/** "Week 50 · 7 Dec 2026 – 13 Dec 2026" */
 export const fmtWeek = (weekStart: string) => `Week ${isoWeekNumber(weekStart)} · ${fmtRange(weekStart)}`;
 
 /** Hours as "7.5" or "7:30" per preference. */

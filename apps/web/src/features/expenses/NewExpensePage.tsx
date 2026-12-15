@@ -36,7 +36,7 @@ export function NewExpensePage() {
 
   return (
     <Stack maw={560} mx="auto">
-      <PageHeader title="New expense report" back="/expenses" />
+      <PageHeader title="New expense" back="/expenses" />
       <Card>
         <Stack>
           <Select label="Week" data={weeks.map((w) => ({ value: w, label: fmtWeek(w) }))} value={week} onChange={(v) => v && setWeek(v)} allowDeselect={false} />

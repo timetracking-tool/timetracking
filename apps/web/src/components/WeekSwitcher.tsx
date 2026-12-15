@@ -9,7 +9,7 @@ import { isoWeekNumber } from '@timetrax/shared';
 export function WeekSwitcher({ weekStart, to }: { weekStart: string; to: (weekStart: string) => string }) {
   const thisWeek = weekStartOf(todayIso());
   return (
-    <Group gap="xs" wrap="nowrap">
+    <Group gap="xs">
       <Paper withBorder radius="md" px={4} h={40} style={{ display: 'flex', alignItems: 'center' }}>
         <Tooltip label="Previous week">
           <ActionIcon component={Link} to={to(addDays(weekStart, -7))} variant="subtle" color="gray" aria-label="Previous week">

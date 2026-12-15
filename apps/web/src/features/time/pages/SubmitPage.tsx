@@ -129,7 +129,7 @@ function SubmitReview({ view }: { view: WeekView }) {
       {noExpense.map((p) => (
         <Alert key={`x${p.projectId}`} color="blue" icon={<IconInfoCircle />} p="sm">
           <Group justify="space-between">
-            <Text size="sm">No expense report for {p.customerName} this week.</Text>
+            <Text size="sm">No expense for {p.customerName} this week.</Text>
             <Anchor component={Link} to={`/expenses/new?project=${p.projectId}&week=${view.weekStart}`} size="sm">
               Add expenses
             </Anchor>
