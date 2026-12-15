@@ -1,7 +1,34 @@
-import { Anchor, Button, Card, Checkbox, Group, Paper, Stack, Table, Text, TextInput } from '@mantine/core';
-import { IconLock, IconSearch } from '@tabler/icons-react';
+import {
+  Anchor,
+  Button,
+  Card,
+  Checkbox,
+  Group,
+  Paper,
+  Select,
+  Stack,
+  Table,
+  Text,
+  TextInput,
+  UnstyledButton,
+} from '@mantine/core';
+import { useLocalStorage } from '@mantine/hooks';
+import {
+  IconArrowDown,
+  IconArrowsSort,
+  IconArrowUp,
+  IconLock,
+  IconSearch,
+  IconSelector,
+} from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { addDays, isValidWeekStart, ProjectWeek, weekView as weekViewSchema, WeekView } from '@timetrax/shared';
+import {
+  addDays,
+  isValidWeekStart,
+  ProjectWeek,
+  weekView as weekViewSchema,
+  WeekView,
+} from '@timetrax/shared';
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
@@ -33,8 +60,42 @@ function hint(p: ProjectWeek, lastPicks: number[], weekStart: string): string {
   if (projectTotal(p.cells) > 0) return `${fmtHours(projectTotal(p.cells))} h this week`;
   if (p.lastWeekHours > 0) return `${fmtHours(p.lastWeekHours)} h last week`;
   if (lastPicks.includes(p.projectId)) return 'Selected last time';
-  if (p.assignmentEnds && p.assignmentEnds <= addDays(weekStart, 13)) return `Ends ${fmtDate(p.assignmentEnds)}`;
+  if (p.assignmentEnds && p.assignmentEnds <= addDays(weekStart, 13))
+    return `Ends ${fmtDate(p.assignmentEnds)}`;
   return '';
+}
+
+type SortKey = 'suggested' | 'project' | 'thisWeek' | 'lastWeek';
+interface Sort {
+  key: SortKey;
+  /** 1 = natural order (A–Z, most hours first), -1 = reversed. */
+  dir: 1 | -1;
+}
+
+const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+  { value: 'suggested', label: 'Suggested' },
+  { value: 'project', label: 'Project A–Z' },
+  { value: 'thisWeek', label: 'Hours this week' },
+  { value: 'lastWeek', label: 'Hours last week' },
+];
+
+const nameOf = (p: ProjectWeek) => `${p.customerName} · ${p.projectName}`;
+
+/** Suggested: rejected first, then hours this week, hours last week, last picks; ties by name. */
+function sortProjects(list: ProjectWeek[], sort: Sort, lastPicks: number[]): ProjectWeek[] {
+  const byName = (a: ProjectWeek, b: ProjectWeek) => nameOf(a).localeCompare(nameOf(b));
+  const score = (p: ProjectWeek) =>
+    (p.status.status === 'rejected' ? 1e6 : 0) +
+    projectTotal(p.cells) * 1e3 +
+    p.lastWeekHours +
+    (lastPicks.includes(p.projectId) ? 0.5 : 0);
+  const compare: Record<SortKey, (a: ProjectWeek, b: ProjectWeek) => number> = {
+    suggested: (a, b) => score(b) - score(a),
+    project: byName,
+    thisWeek: (a, b) => projectTotal(b.cells) - projectTotal(a.cells),
+    lastWeek: (a, b) => b.lastWeekHours - a.lastWeekHours,
+  };
+  return [...list].sort((a, b) => sort.dir * compare[sort.key](a, b) || byName(a, b));
 }
 
 /** C7: step 1 of 2. Nothing is written here; headers are created only when hours are typed on C8. */
@@ -61,10 +122,24 @@ function Chooser({ view }: { view: WeekView }) {
   const locked = view.projects.filter((p) => !isEditable(p));
   const [picked, setPicked] = useState<string[]>(() =>
     tickable
-      .filter((p) => p.status.status === 'rejected' || projectTotal(p.cells) > 0 || p.lastWeekHours > 0 || lastPicks.includes(p.projectId))
+      .filter(
+        (p) =>
+          p.status.status === 'rejected' ||
+          projectTotal(p.cells) > 0 ||
+          p.lastWeekHours > 0 ||
+          lastPicks.includes(p.projectId),
+      )
       .map((p) => String(p.projectId)),
   );
   const [search, setSearch] = useState('');
+  const [sort, setSort] = useLocalStorage<Sort>({
+    key: 'timetrax.projectSort',
+    defaultValue: { key: 'suggested', dir: 1 },
+    getInitialValueInEffect: false,
+  });
+  // A column header: first click sorts by it, the next one reverses.
+  const sortBy = (key: SortKey) =>
+    setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: 1 }));
   const day = params.get('day');
 
   const entryUrl = (ids: (string | number)[]) =>
@@ -72,11 +147,15 @@ function Chooser({ view }: { view: WeekView }) {
 
   const header = (
     <>
-      <PageHeader title="Choose projects" subtitle={
+      <PageHeader
+        title="Choose projects"
+        subtitle={
           <>
             <WeekLabel weekStart={view.weekStart} /> · Step 1 of 2
           </>
-        } actions={!phone && <TimeSwitch value="week" />} />
+        }
+        actions={!phone && <TimeSwitch value="week" />}
+      />
       <Group justify="space-between" mt={-8}>
         <WeekSwitcher weekStart={view.weekStart} to={(w) => `/time/${w}/projects`} />
         {!phone && (
@@ -115,102 +194,202 @@ function Chooser({ view }: { view: WeekView }) {
   if (tickable.length === 1) return <Navigate to={entryUrl([tickable[0]!.projectId])} replace />;
 
   const q = search.trim().toLowerCase();
-  const shown = tickable.filter((p) => !q || `${p.customerName} ${p.projectName}`.toLowerCase().includes(q));
+  const shown = sortProjects(
+    tickable.filter((p) => !q || `${p.customerName} ${p.projectName}`.toLowerCase().includes(q)),
+    sort,
+    lastPicks,
+  );
+  const sortHeader = (key: SortKey, label: string, right = false) => (
+    <UnstyledButton
+      onClick={() => sortBy(key)}
+      aria-label={`Sort by ${label.toLowerCase()}`}
+      style={{ font: 'inherit', fontWeight: 'inherit' }}
+    >
+      <Group gap={4} wrap="nowrap" justify={right ? 'flex-end' : undefined}>
+        {label}
+        {sort.key === key ? (
+          sort.dir === 1 ? (
+            <IconArrowDown size={14} />
+          ) : (
+            <IconArrowUp size={14} />
+          )
+        ) : (
+          <IconSelector size={14} color="var(--tt-muted)" />
+        )}
+      </Group>
+    </UnstyledButton>
+  );
   const go = () => {
     localStorage.setItem(picksKey(me.userId), JSON.stringify(picked.map(Number)));
     navigate(entryUrl(picked));
   };
+  const allPicked = picked.length === tickable.length;
+  const toggle = (id: number) =>
+    setPicked((ids) =>
+      ids.includes(String(id)) ? ids.filter((x) => x !== String(id)) : [...ids, String(id)],
+    );
+  const selectAll = () => setPicked(tickable.map((p) => String(p.projectId)));
   const button = (
     <Button onClick={go} disabled={!picked.length} size={phone ? 'md' : 'sm'} fullWidth={phone}>
       Next
     </Button>
   );
+  // List header: what the list is, search, sort and Next. Sticks under the app bar on desktop,
+  // so Next is in reach with 30+ projects.
+  const toolbar = (
+    <Group
+      justify="space-between"
+      gap="sm"
+      p={phone ? 'xs' : 'md'}
+      style={{
+        borderBottom: '1px solid var(--tt-border)',
+        background: 'inherit',
+        borderRadius: 'inherit',
+        borderBottomLeftRadius: 0,
+        borderBottomRightRadius: 0,
+        ...(phone ? {} : { position: 'sticky', top: 56, zIndex: 3 }),
+      }}
+    >
+      <Group gap="sm" style={{ flex: phone ? '1 1 100%' : undefined }}>
+        <Text fw={600}>Projects</Text>
+        {(tickable.length > 6 || !phone) && (
+          <TextInput
+            leftSection={<IconSearch size={16} />}
+            placeholder="Search projects"
+            aria-label="Search projects"
+            value={search}
+            onChange={(e) => setSearch(e.currentTarget.value)}
+            size="sm"
+            w={phone ? '100%' : 280}
+          />
+        )}
+        <Select
+          aria-label="Sort projects"
+          leftSection={<IconArrowsSort size={16} />}
+          data={SORT_OPTIONS}
+          value={sort.key}
+          onChange={(v) => v && setSort({ key: v as SortKey, dir: 1 })}
+          allowDeselect={false}
+          size="sm"
+          w={phone ? '100%' : 190}
+        />
+      </Group>
+      {phone ? (
+        <Checkbox
+          label="Select all"
+          checked={allPicked}
+          indeterminate={picked.length > 0 && !allPicked}
+          onChange={() => (allPicked ? setPicked([]) : selectAll())}
+          px="xs"
+        />
+      ) : (
+        <Group gap="sm" wrap="nowrap">
+          <Text size="sm" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
+            {picked.length} of {tickable.length} selected
+          </Text>
+          {button}
+        </Group>
+      )}
+    </Group>
+  );
 
   return (
     <Stack pb={phone ? 90 : 0}>
       {header}
-      <Group justify="space-between">
-        {(tickable.length > 6 || !phone) && (
-          <TextInput leftSection={<IconSearch size={16} />} placeholder="Search projects" value={search} onChange={(e) => setSearch(e.currentTarget.value)} w={phone ? '100%' : 320} />
-        )}
-        <Group gap="xs">
-          <Anchor component="button" size="sm" onClick={() => setPicked(tickable.map((p) => String(p.projectId)))}>
-            Select all
-          </Anchor>
-          <Anchor component="button" size="sm" onClick={() => setPicked([])}>
-            Clear
-          </Anchor>
-        </Group>
-      </Group>
-
-      <Checkbox.Group value={picked} onChange={setPicked}>
-        {phone ? (
-          <Card padding="xs">
-            <Text size="xs" fw={700} c="dimmed" tt="uppercase" px="xs" py={4}>
-              Projects · {tickable.length}
-            </Text>
-            {shown.map((p) => (
-              <Checkbox
-                key={p.projectId}
-                value={String(p.projectId)}
-                p="sm"
-                label={`${p.customerName} · ${p.projectName}`}
-                description={[p.status.status === 'notStarted' ? 'Not started' : p.status.status === 'draft' ? 'Draft' : 'Rejected', hint(p, lastPicks, view.weekStart)].filter(Boolean).join(' · ')}
-                styles={{ body: { minHeight: 44, alignItems: 'center' } }}
-              />
-            ))}
-          </Card>
-        ) : (
-          <Card padding={0}>
-            <Table verticalSpacing="sm" highlightOnHover>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th w={60}>Select</Table.Th>
-                  <Table.Th>Project</Table.Th>
-                  <Table.Th>This week</Table.Th>
-                  <Table.Th ta="right">Last week</Table.Th>
-                  <Table.Th>Tasks</Table.Th>
-                  <Table.Th>Approvers</Table.Th>
+      {phone ? (
+        <Card padding={0}>
+          {toolbar}
+          {shown.map((p) => (
+            <Checkbox
+              key={p.projectId}
+              checked={picked.includes(String(p.projectId))}
+              onChange={() => toggle(p.projectId)}
+              p="sm"
+              px="md"
+              label={`${p.customerName} · ${p.projectName}`}
+              description={[
+                p.status.status === 'notStarted'
+                  ? 'Not started'
+                  : p.status.status === 'draft'
+                    ? 'Draft'
+                    : 'Rejected',
+                hint(p, lastPicks, view.weekStart),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+              styles={{ body: { minHeight: 44, alignItems: 'center' } }}
+            />
+          ))}
+        </Card>
+      ) : (
+        <Card padding={0} style={{ overflow: 'visible' }}>
+          {toolbar}
+          <Table verticalSpacing="sm" highlightOnHover>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th w={60}>
+                  <Checkbox
+                    aria-label="Select all projects"
+                    checked={allPicked}
+                    indeterminate={picked.length > 0 && !allPicked}
+                    onChange={() => (allPicked ? setPicked([]) : selectAll())}
+                  />
+                </Table.Th>
+                <Table.Th>{sortHeader('project', 'Project')}</Table.Th>
+                <Table.Th>{sortHeader('thisWeek', 'This week')}</Table.Th>
+                <Table.Th ta="right">{sortHeader('lastWeek', 'Last week', true)}</Table.Th>
+                <Table.Th>Tasks</Table.Th>
+                <Table.Th>Approvers</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {shown.map((p) => (
+                <Table.Tr key={p.projectId}>
+                  <Table.Td>
+                    <Checkbox
+                      checked={picked.includes(String(p.projectId))}
+                      onChange={() => toggle(p.projectId)}
+                      aria-label={`${p.customerName} · ${p.projectName}`}
+                    />
+                  </Table.Td>
+                  <Table.Td>
+                    <Text size="sm" fw={500}>
+                      {p.customerName} · {p.projectName}
+                    </Text>
+                    <Text size="xs" c="dimmed">
+                      {hint(p, lastPicks, view.weekStart)}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>
+                    <Group gap={6}>
+                      <StatusBadge status={p.status} size="sm" />
+                      {projectTotal(p.cells) > 0 && (
+                        <Text size="sm" className="num">
+                          {fmtHours(projectTotal(p.cells))} h
+                        </Text>
+                      )}
+                    </Group>
+                  </Table.Td>
+                  <Table.Td ta="right" className="num">
+                    {p.lastWeekHours ? `${fmtHours(p.lastWeekHours)} h` : '–'}
+                  </Table.Td>
+                  <Table.Td>
+                    <Text size="sm">{p.tasks.filter((t) => !t.isLeave).length} + leave</Text>
+                  </Table.Td>
+                  <Table.Td>
+                    <Text size="sm">{p.route.map((r) => r.name).join(', ') || '—'}</Text>
+                  </Table.Td>
                 </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {shown.map((p) => (
-                  <Table.Tr key={p.projectId}>
-                    <Table.Td>
-                      <Checkbox value={String(p.projectId)} aria-label={`${p.customerName} · ${p.projectName}`} />
-                    </Table.Td>
-                    <Table.Td>
-                      <Text size="sm" fw={500}>
-                        {p.customerName} · {p.projectName}
-                      </Text>
-                      <Text size="xs" c="dimmed">
-                        {hint(p, lastPicks, view.weekStart)}
-                      </Text>
-                    </Table.Td>
-                    <Table.Td>
-                      <Group gap={6}>
-                        <StatusBadge status={p.status} size="sm" />
-                        {projectTotal(p.cells) > 0 && <Text size="sm" className="num">{fmtHours(projectTotal(p.cells))} h</Text>}
-                      </Group>
-                    </Table.Td>
-                    <Table.Td ta="right" className="num">
-                      {p.lastWeekHours ? `${fmtHours(p.lastWeekHours)} h` : '–'}
-                    </Table.Td>
-                    <Table.Td>
-                      <Text size="sm">
-                        {p.tasks.filter((t) => !t.isLeave).length} + leave
-                      </Text>
-                    </Table.Td>
-                    <Table.Td>
-                      <Text size="sm">{p.route.map((r) => r.name).join(', ') || '—'}</Text>
-                    </Table.Td>
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-          </Card>
-        )}
-      </Checkbox.Group>
+              ))}
+            </Table.Tbody>
+          </Table>
+          {!shown.length && (
+            <Text size="sm" c="dimmed" ta="center" py="md">
+              No projects match.
+            </Text>
+          )}
+        </Card>
+      )}
 
       {locked.length > 0 && (
         <Card padding="sm">
@@ -230,22 +409,22 @@ function Chooser({ view }: { view: WeekView }) {
       )}
 
       {phone ? (
-        <Paper withBorder radius={0} p="md" pos="fixed" left={0} right={0} bottom="calc(64px + env(safe-area-inset-bottom))" style={{ zIndex: 100 }}>
+        <Paper
+          withBorder
+          radius={0}
+          p="md"
+          pos="fixed"
+          left={0}
+          right={0}
+          bottom="calc(64px + env(safe-area-inset-bottom))"
+          style={{ zIndex: 100 }}
+        >
           <Text size="xs" c="dimmed" mb={6}>
             {picked.length} of {tickable.length} selected
           </Text>
           {button}
         </Paper>
-      ) : (
-        <Group justify="space-between">
-          <Text size="sm" c="dimmed">
-            {picked.length} of {tickable.length} selected
-          </Text>
-          <Group>
-            {button}
-          </Group>
-        </Group>
-      )}
+      ) : null}
     </Stack>
   );
 }
