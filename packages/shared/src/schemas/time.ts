@@ -26,6 +26,18 @@ export type TaskRow = z.infer<typeof taskRow>;
 export const timesheetAction = z.enum(['save', 'submit']);
 export type TimesheetAction = z.infer<typeof timesheetAction>;
 
+/** The project's expense report for the week, summarised beside its hours. */
+export const weekExpense = z.object({
+  id: z.number(),
+  status: statusInfo,
+  currency: z.string(),
+  total: z.number(),
+  /** Paid by the person (exh_Remiburse = Self). */
+  reimbursable: z.number(),
+  lineCount: z.number(),
+});
+export type WeekExpense = z.infer<typeof weekExpense>;
+
 export const projectWeek = z.object({
   projectId: z.number().int(),
   projectName: z.string(),
@@ -40,6 +52,7 @@ export const projectWeek = z.object({
   allowsExpenses: z.boolean(),
   expenseReportId: z.number().nullable(),
   expenseStatus: docStatus,
+  expense: weekExpense.nullable(),
   requiresStatusReport: z.boolean(),
   statusReportDone: z.boolean(),
   assignmentEnds: isoDate.nullable(),

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isoDate, personRef, statusInfo } from './common';
-import { cell, taskRow, timelineStep } from './time';
+import { cell, taskRow, timelineStep, weekExpense } from './time';
 import { expenseLine, expenseReceipt } from './expenses';
 
 export const docType = z.enum(['timesheet', 'expense']);
@@ -37,6 +37,10 @@ export const timesheetReview = z.object({
   flags: z.array(z.string()),
   otherProjects: z.array(z.object({ projectName: z.string(), hours: z.number(), status: statusInfo })),
   lastWeeks: z.array(z.object({ weekStart: isoDate, hours: z.number() })),
+  /** The same person's expense report for this project and week. */
+  expense: weekExpense.nullable(),
+  /** The reviewer is on that report's route, so it can be opened from here. */
+  expenseOpenable: z.boolean(),
   canDecide: z.boolean(),
 });
 export type TimesheetReview = z.infer<typeof timesheetReview>;

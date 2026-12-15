@@ -113,6 +113,14 @@ export class ApprovalsService {
       }),
     );
 
+    const expenseHeader = await this.expenses.findHeader(h.tsh_ProjectID, h.tsh_ResourceID, h.tsh_StartWeekDate);
+    const expenseOpenable =
+      !!expenseHeader &&
+      (await this.assertCanView(user, expenseRoute(expenseHeader), expenseHeader.exh_ID, 'E').then(
+        () => true,
+        () => false,
+      ));
+
     return {
       item: await this.timesheetItem(h, names),
       days,
@@ -123,6 +131,8 @@ export class ApprovalsService {
       flags,
       otherProjects,
       lastWeeks,
+      expense: await this.time.weekExpense(expenseHeader, names),
+      expenseOpenable,
       canDecide: pending(h.tsh_Status) && h.tsh_NextApproval?.trim() === user.usr_ID,
     };
   }

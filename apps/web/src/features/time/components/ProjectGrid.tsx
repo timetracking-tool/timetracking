@@ -1,10 +1,10 @@
 import { ActionIcon, Alert, Anchor, Badge, Box, Card, Collapse, Group, Stack, Table, Text, Tooltip, UnstyledButton } from '@mantine/core';
-import { IconChevronDown, IconChevronRight, IconLock } from '@tabler/icons-react';
+import { IconChevronDown, IconChevronRight, IconLock, IconReceipt } from '@tabler/icons-react';
 import { isWeekend, ProjectWeek, todayIso } from '@timetrax/shared';
 import { ClipboardEvent, createContext, KeyboardEvent, MouseEvent, ReactNode, useContext, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { StatusBadge } from '@/components/StatusBadge';
-import { fmtDay, fmtDom, fmtHours, fmtDate, fmtWeekday } from '@/lib/format';
+import { fmtDay, fmtDom, fmtHours, fmtDate, fmtMoney, fmtWeekday, plural } from '@/lib/format';
 import {
   cellTotal,
   CellValue,
@@ -450,8 +450,57 @@ export function ProjectCard({ project, days, rowOffset, handlers, collapsible = 
           </Table>
         </Table.ScrollContainer>
       </Collapse>
+      {project.allowsExpenses && <ExpenseRow project={project} weekStart={days[0]!} />}
     </Card>
   );
+}
+
+/** The week's expense report for this project: status, amount and a link, or a way to add one. */
+function ExpenseRow({ project, weekStart }: { project: ProjectWeek; weekStart: string }) {
+  const e = project.expense;
+  return (
+    <Group justify="space-between" px="md" py={8} wrap="nowrap" style={{ borderTop: '1px solid var(--tt-border)' }}>
+      <Group gap="sm" wrap="wrap" style={{ minWidth: 0 }}>
+        <Group gap={6} wrap="nowrap">
+          <IconReceipt size={16} color="var(--tt-muted)" aria-hidden />
+          <Text size="sm" fw={500}>
+            Expenses
+          </Text>
+        </Group>
+        {e ? (
+          <>
+            <StatusBadge status={e.status} size="sm" />
+            <Text size="sm" fw={600} className="num">
+              {fmtMoney(e.total, e.currency)}
+            </Text>
+            <Text size="xs" c="dimmed">
+              {plural(e.lineCount, 'line')}
+              {e.reimbursable > 0 && e.reimbursable !== e.total ? ` · ${fmtMoney(e.reimbursable, e.currency)} to reimburse` : ''}
+            </Text>
+          </>
+        ) : (
+          <Text size="sm" c="dimmed">
+            None this week
+          </Text>
+        )}
+      </Group>
+      <Anchor
+        component={Link}
+        to={e ? `/expenses/${e.id}` : `/expenses/new?project=${project.projectId}&week=${weekStart}`}
+        size="sm"
+        style={{ whiteSpace: 'nowrap' }}
+      >
+        {e ? 'Open' : 'Add expenses'}
+      </Anchor>
+    </Group>
+  );
+}
+
+/** Expense totals for the week, one per currency: "USD 180.00 · EUR 412.50". */
+function expenseTotals(projects: ProjectWeek[]): string {
+  const byCurrency = new Map<string, number>();
+  for (const p of projects) if (p.expense) byCurrency.set(p.expense.currency, (byCurrency.get(p.expense.currency) ?? 0) + p.expense.total);
+  return [...byCurrency].map(([currency, total]) => fmtMoney(total, currency)).join(' · ');
 }
 
 /** Footer: the real daily total across every project, and its billable / non-billable split. */
@@ -532,6 +581,25 @@ export function DayTotalsCard({ projects, days, title = 'Day total', lockedRows 
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
+      <Group px="md" py={8} gap="xl" style={{ borderTop: '1px solid var(--tt-border)' }}>
+        <Text size="sm">
+          Week total{' '}
+          <Text span fw={700} className="num">
+            {fmtHours(week)} h
+          </Text>
+        </Text>
+        {expenseTotals(projects) && (
+          <Group gap={6} wrap="nowrap">
+            <IconReceipt size={16} color="var(--tt-muted)" aria-hidden />
+            <Text size="sm">
+              Expenses{' '}
+              <Text span fw={700} className="num">
+                {expenseTotals(projects)}
+              </Text>
+            </Text>
+          </Group>
+        )}
+      </Group>
       <Group px="md" py={6} gap="lg" style={{ borderTop: '1px solid var(--tt-border)' }}>
         <Text size="xs" c="dimmed">
           ◥ Description

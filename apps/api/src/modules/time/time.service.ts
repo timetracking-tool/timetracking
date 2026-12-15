@@ -15,6 +15,7 @@ import {
   TimesheetDetail,
   TimesheetFilter,
   TimesheetListItem,
+  WeekExpense,
   WeekView,
   weekDays,
   weekEndOf,
@@ -27,8 +28,9 @@ import {
   StatusReportsRepository,
   TimesheetsRepository,
 } from '../../db/repositories';
-import { LEAVE_TASKS, ProjectMaster, RouteType, TimeSheetHeader, UserMaster } from '../../db/tables';
+import { ExpenseHeader, LEAVE_TASKS, ProjectMaster, RouteType, TimeSheetHeader, UserMaster } from '../../db/tables';
 import { compactRoute, routeOfApproval, toSlots, WorkflowService } from '../workflow/workflow.service';
+import { expenseRoute } from '../expenses/expenses.service';
 
 const headerRoute = (h: TimeSheetHeader) =>
   compactRoute([h.tsh_Route1, h.tsh_Route2, h.tsh_Route3, h.tsh_Route4, h.tsh_Route5]);
@@ -222,6 +224,21 @@ export class TimeService {
     return result.sort((a, b) => a.proj_id - b.proj_id);
   }
 
+  /** An expense report summarised for showing beside a week's hours. */
+  async weekExpense(h: ExpenseHeader | undefined, names: Map<string, string>): Promise<WeekExpense | null> {
+    if (!h) return null;
+    const lines = await this.expenses.findLines(h.exh_ID);
+    const sum = (list: typeof lines) => round2(list.reduce((s, l) => s + (l.exh_Amount ?? 0), 0));
+    return {
+      id: h.exh_ID,
+      status: this.workflow.statusInfo(h.exh_Status, expenseRoute(h), h.exh_NextApproval, h.exh_paid, names),
+      currency: h.exh_Currency?.trim() || 'USD',
+      total: sum(lines),
+      reimbursable: sum(lines.filter((l) => !l.exh_Remiburse?.trim().toLowerCase().startsWith('c'))),
+      lineCount: lines.length,
+    };
+  }
+
   private async projectWeek(
     user: UserMaster,
     p: ProjectMaster,
@@ -265,6 +282,7 @@ export class TimeService {
       allowsExpenses: p.proj_Expense?.trim() === 'Yes',
       expenseReportId: expense?.exh_ID ?? null,
       expenseStatus: statusFromCode(expense?.exh_Status ?? null),
+      expense: await this.weekExpense(expense, names),
       requiresStatusReport: p.proj_WeeklyStatusReporting?.trim() === 'Yes',
       statusReportDone: !!report,
       assignmentEnds: toDate && toDate.getTime() > 0 ? isoOf(toDate) : null,

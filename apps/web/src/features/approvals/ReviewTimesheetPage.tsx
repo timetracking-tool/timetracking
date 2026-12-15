@@ -1,9 +1,9 @@
-import { Alert, Card, Grid, Group, Stack, Table, Text } from '@mantine/core';
-import { IconAlertTriangle } from '@tabler/icons-react';
+import { Alert, Anchor, Card, Grid, Group, Stack, Table, Text } from '@mantine/core';
+import { IconAlertTriangle, IconReceipt } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { TimesheetReview, timesheetReview } from '@timetrax/shared';
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { ApprovalTimeline } from '@/components/ApprovalTimeline';
 import { PageHeader } from '@/components/PageHeader';
 import { ErrorState, LoadingState } from '@/components/States';
@@ -11,7 +11,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { WeekLabel } from '@/components/WeekLabel';
 import { api, ApiError } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
-import { fmtDay, fmtHours, fmtWeek, fmtWeekday, fmtDom } from '@/lib/format';
+import { fmtDay, fmtDom, fmtHours, fmtMoney, fmtWeekday, plural } from '@/lib/format';
 import { useIsPhone } from '@/lib/responsive';
 import { useMe } from '@/lib/session';
 import { cellTotal, dayTotal, getCell, projectTotal, rowTotal } from '@/features/time/model/grid';
@@ -154,6 +154,48 @@ function Review({ data }: { data: TimesheetReview }) {
         </Grid.Col>
         <Grid.Col span={{ base: 12, lg: 4 }}>
           <Stack>
+            <Card>
+              <Text fw={600} mb="xs">
+                This week on {data.item.customerName}
+              </Text>
+              <Group justify="space-between" py={4}>
+                <Text size="sm">Hours</Text>
+                <Text size="sm" fw={600} className="num">
+                  {fmtHours(projectTotal(data.cells), fmt)} h
+                </Text>
+              </Group>
+              <Group justify="space-between" py={4} wrap="nowrap" align="flex-start">
+                <Group gap={6} wrap="nowrap">
+                  <IconReceipt size={16} color="var(--tt-muted)" aria-hidden />
+                  <Text size="sm">Expenses</Text>
+                </Group>
+                {data.expense ? (
+                  <Stack gap={2} align="flex-end">
+                    <Group gap="xs" wrap="nowrap">
+                      <StatusBadge status={data.expense.status} size="sm" />
+                      <Text size="sm" fw={600} className="num">
+                        {fmtMoney(data.expense.total, data.expense.currency)}
+                      </Text>
+                    </Group>
+                    <Text size="xs" c="dimmed">
+                      {plural(data.expense.lineCount, 'line')}
+                      {data.expenseOpenable && (
+                        <>
+                          {' · '}
+                          <Anchor component={Link} to={`/approvals/expenses/${data.expense.id}`} size="xs">
+                            Open
+                          </Anchor>
+                        </>
+                      )}
+                    </Text>
+                  </Stack>
+                ) : (
+                  <Text size="sm" c="dimmed">
+                    None
+                  </Text>
+                )}
+              </Group>
+            </Card>
             <Card>
               <Text fw={600} mb="xs">
                 Other projects this week

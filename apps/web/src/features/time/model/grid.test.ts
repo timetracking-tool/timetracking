@@ -38,6 +38,7 @@ const project = (id: number, cells: Cell[], overrides: Partial<ProjectWeek> = {}
   allowsExpenses: false,
   expenseReportId: null,
   expenseStatus: 'notStarted',
+  expense: null,
   requiresStatusReport: false,
   statusReportDone: false,
   assignmentEnds: null,
