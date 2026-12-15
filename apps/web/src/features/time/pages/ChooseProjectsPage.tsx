@@ -1,4 +1,5 @@
 import {
+  ActionIcon,
   Anchor,
   Button,
   Card,
@@ -18,13 +19,17 @@ import {
   IconArrowsSort,
   IconArrowUp,
   IconLock,
+  IconPin,
+  IconPinFilled,
   IconSearch,
   IconSelector,
 } from '@tabler/icons-react';
-import { useQuery } from '@tanstack/react-query';
+import { notifications } from '@mantine/notifications';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   addDays,
   isValidWeekStart,
+  Me,
   ProjectWeek,
   weekView as weekViewSchema,
   WeekView,
@@ -81,8 +86,17 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 
 const nameOf = (p: ProjectWeek) => `${p.customerName} · ${p.projectName}`;
 
-/** Suggested: rejected first, then hours this week, hours last week, last picks; ties by name. */
-function sortProjects(list: ProjectWeek[], sort: Sort, lastPicks: number[]): ProjectWeek[] {
+/**
+ * Pinned projects always come first, whatever the sort. Suggested: rejected first, then hours
+ * this week, hours last week, last picks; ties by name.
+ */
+function sortProjects(
+  list: ProjectWeek[],
+  sort: Sort,
+  lastPicks: number[],
+  pinned: number[],
+): ProjectWeek[] {
+  const pin = (p: ProjectWeek) => (pinned.includes(p.projectId) ? 1 : 0);
   const byName = (a: ProjectWeek, b: ProjectWeek) => nameOf(a).localeCompare(nameOf(b));
   const score = (p: ProjectWeek) =>
     (p.status.status === 'rejected' ? 1e6 : 0) +
@@ -95,7 +109,62 @@ function sortProjects(list: ProjectWeek[], sort: Sort, lastPicks: number[]): Pro
     thisWeek: (a, b) => projectTotal(b.cells) - projectTotal(a.cells),
     lastWeek: (a, b) => b.lastWeekHours - a.lastWeekHours,
   };
-  return [...list].sort((a, b) => sort.dir * compare[sort.key](a, b) || byName(a, b));
+  return [...list].sort(
+    (a, b) => pin(b) - pin(a) || sort.dir * compare[sort.key](a, b) || byName(a, b),
+  );
+}
+
+/** Pin or unpin a project for the signed-in person; the list updates at once. */
+function usePinProject() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ projectId, pin }: { projectId: number; pin: boolean }) =>
+      api<number[]>(`/me/favourite-projects/${projectId}`, { method: pin ? 'PUT' : 'DELETE' }),
+    onMutate: ({ projectId, pin }) => {
+      const before = qc.getQueryData<Me>(keys.me);
+      qc.setQueryData<Me>(
+        keys.me,
+        (m) =>
+          m && {
+            ...m,
+            favouriteProjects: pin
+              ? [...m.favouriteProjects.filter((id) => id !== projectId), projectId]
+              : m.favouriteProjects.filter((id) => id !== projectId),
+          },
+      );
+      return { before };
+    },
+    onSuccess: (list) =>
+      qc.setQueryData<Me>(keys.me, (m) => m && { ...m, favouriteProjects: list }),
+    onError: (_e, _v, ctx) => {
+      if (ctx?.before) qc.setQueryData(keys.me, ctx.before);
+      notifications.show({ color: 'red', message: "The pin wasn't saved. Try again." });
+    },
+  });
+}
+
+function PinButton({
+  project,
+  pinned,
+  onToggle,
+}: {
+  project: ProjectWeek;
+  pinned: boolean;
+  onToggle: () => void;
+}) {
+  const label = `${pinned ? 'Unpin' : 'Pin'} ${project.customerName} · ${project.projectName}`;
+  return (
+    <ActionIcon
+      variant="subtle"
+      color={pinned ? 'trax' : 'gray'}
+      onClick={onToggle}
+      aria-label={label}
+      aria-pressed={pinned}
+      title={pinned ? 'Unpin' : 'Pin to top'}
+    >
+      {pinned ? <IconPinFilled size={16} /> : <IconPin size={16} />}
+    </ActionIcon>
+  );
 }
 
 /** C7: step 1 of 2. Nothing is written here; headers are created only when hours are typed on C8. */
@@ -118,6 +187,10 @@ function Chooser({ view }: { view: WeekView }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const lastPicks = useMemo(() => loadPicks(me.userId), [me.userId]);
+  const pinned = me.favouriteProjects;
+  const pinMutation = usePinProject();
+  const togglePin = (p: ProjectWeek) =>
+    pinMutation.mutate({ projectId: p.projectId, pin: !pinned.includes(p.projectId) });
   const tickable = view.projects.filter(isEditable);
   const locked = view.projects.filter((p) => !isEditable(p));
   const [picked, setPicked] = useState<string[]>(() =>
@@ -198,6 +271,7 @@ function Chooser({ view }: { view: WeekView }) {
     tickable.filter((p) => !q || `${p.customerName} ${p.projectName}`.toLowerCase().includes(q)),
     sort,
     lastPicks,
+    pinned,
   );
   const sortHeader = (key: SortKey, label: string, right = false) => (
     <UnstyledButton
@@ -300,25 +374,32 @@ function Chooser({ view }: { view: WeekView }) {
         <Card padding={0}>
           {toolbar}
           {shown.map((p) => (
-            <Checkbox
-              key={p.projectId}
-              checked={picked.includes(String(p.projectId))}
-              onChange={() => toggle(p.projectId)}
-              p="sm"
-              px="md"
-              label={`${p.customerName} · ${p.projectName}`}
-              description={[
-                p.status.status === 'notStarted'
-                  ? 'Not started'
-                  : p.status.status === 'draft'
-                    ? 'Draft'
-                    : 'Rejected',
-                hint(p, lastPicks, view.weekStart),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-              styles={{ body: { minHeight: 44, alignItems: 'center' } }}
-            />
+            <Group key={p.projectId} wrap="nowrap" gap={0} pr="xs">
+              <Checkbox
+                checked={picked.includes(String(p.projectId))}
+                onChange={() => toggle(p.projectId)}
+                p="sm"
+                px="md"
+                style={{ flex: 1, minWidth: 0 }}
+                label={`${p.customerName} · ${p.projectName}`}
+                description={[
+                  p.status.status === 'notStarted'
+                    ? 'Not started'
+                    : p.status.status === 'draft'
+                      ? 'Draft'
+                      : 'Rejected',
+                  hint(p, lastPicks, view.weekStart),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                styles={{ body: { minHeight: 44, alignItems: 'center' } }}
+              />
+              <PinButton
+                project={p}
+                pinned={pinned.includes(p.projectId)}
+                onToggle={() => togglePin(p)}
+              />
+            </Group>
           ))}
         </Card>
       ) : (
@@ -335,6 +416,7 @@ function Chooser({ view }: { view: WeekView }) {
                     onChange={() => (allPicked ? setPicked([]) : selectAll())}
                   />
                 </Table.Th>
+                <Table.Th w={44} aria-label="Pinned" />
                 <Table.Th>{sortHeader('project', 'Project')}</Table.Th>
                 <Table.Th>{sortHeader('thisWeek', 'This week')}</Table.Th>
                 <Table.Th ta="right">{sortHeader('lastWeek', 'Last week', true)}</Table.Th>
@@ -349,6 +431,13 @@ function Chooser({ view }: { view: WeekView }) {
                       checked={picked.includes(String(p.projectId))}
                       onChange={() => toggle(p.projectId)}
                       aria-label={`${p.customerName} · ${p.projectName}`}
+                    />
+                  </Table.Td>
+                  <Table.Td px={0}>
+                    <PinButton
+                      project={p}
+                      pinned={pinned.includes(p.projectId)}
+                      onToggle={() => togglePin(p)}
                     />
                   </Table.Td>
                   <Table.Td>

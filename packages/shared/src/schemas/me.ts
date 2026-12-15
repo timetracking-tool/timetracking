@@ -20,6 +20,8 @@ export const me = z.object({
   capabilities: z.array(capability),
   pendingApprovals: z.number(),
   preferences,
+  /** Projects pinned to the top of Choose projects. */
+  favouriteProjects: z.array(z.number().int()),
 });
 export type Me = z.infer<typeof me>;
 
