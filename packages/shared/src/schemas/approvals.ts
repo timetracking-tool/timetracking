@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { isoDate, personRef, statusInfo } from './common';
 import { cell, taskRow, timelineStep } from './time';
-import { expenseLine } from './expenses';
+import { expenseLine, expenseReceipt } from './expenses';
 
 export const docType = z.enum(['timesheet', 'expense']);
 export type DocType = z.infer<typeof docType>;
@@ -47,6 +47,7 @@ export const expenseReview = z.object({
   conversionRate: z.number().nullable(),
   convertedAmount: z.number().nullable(),
   lines: z.array(expenseLine),
+  receipts: z.array(expenseReceipt),
   route: z.array(personRef),
   timeline: z.array(timelineStep),
   flags: z.array(z.string()),

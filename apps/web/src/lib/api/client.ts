@@ -25,20 +25,22 @@ const kindOf = (status: number): ApiErrorKind =>
 
 interface RequestOptions<T> {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  /** JSON, or FormData for file uploads. */
   body?: unknown;
   /** In development, responses are checked against the shared schema to catch drift early. */
   schema?: ZodType<T>;
 }
 
-export async function api<T>(path: string, { method = 'GET', body, schema }: RequestOptions<T> = {}): Promise<T> {
-  const headers: Record<string, string> = { accept: 'application/json' };
+async function send(path: string, method: string, body: unknown, accept: string): Promise<Response> {
+  const headers: Record<string, string> = { accept };
   const token = getToken();
   if (token) headers.authorization = `Bearer ${token}`;
-  if (body !== undefined) headers['content-type'] = 'application/json';
+  const form = body instanceof FormData;
+  if (body !== undefined && !form) headers['content-type'] = 'application/json';
 
   let res: Response;
   try {
-    res = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    res = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : form ? body : JSON.stringify(body) });
   } catch {
     throw new ApiError('offline', 0, "You're offline or the server can't be reached. Try again.");
   }
@@ -48,6 +50,16 @@ export async function api<T>(path: string, { method = 'GET', body, schema }: Req
     const problem = (await res.json().catch(() => ({}))) as { title?: string; errors?: { path: string; message: string }[] };
     throw new ApiError(kindOf(res.status), res.status, problem.title ?? 'Something went wrong. Try again.', problem.errors);
   }
+  return res;
+}
+
+/** A file from the API (needs the auth header, so it can't be a plain link). */
+export async function apiBlob(path: string): Promise<Blob> {
+  return (await send(path, 'GET', undefined, '*/*')).blob();
+}
+
+export async function api<T>(path: string, { method = 'GET', body, schema }: RequestOptions<T> = {}): Promise<T> {
+  const res = await send(path, method, body, 'application/json');
   if (res.status === 204) return undefined as T;
   const data = (await res.json()) as T;
   if (import.meta.env.DEV && schema) {

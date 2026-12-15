@@ -3,6 +3,7 @@ import { MemoryDb } from './memory/memory-db';
 import {
   MemoryExpensesRepository,
   MemoryProjectsRepository,
+  MemoryReceiptsRepository,
   MemoryReferenceRepository,
   MemoryRouteLogRepository,
   MemoryStatusReportsRepository,
@@ -12,6 +13,7 @@ import {
 import {
   ExpensesRepository,
   ProjectsRepository,
+  ReceiptsRepository,
   ReferenceRepository,
   RouteLogRepository,
   StatusReportsRepository,
@@ -29,6 +31,7 @@ import {
     { provide: TimesheetsRepository, useClass: MemoryTimesheetsRepository },
     { provide: RouteLogRepository, useClass: MemoryRouteLogRepository },
     { provide: ExpensesRepository, useClass: MemoryExpensesRepository },
+    { provide: ReceiptsRepository, useClass: MemoryReceiptsRepository },
     { provide: ReferenceRepository, useClass: MemoryReferenceRepository },
     { provide: StatusReportsRepository, useClass: MemoryStatusReportsRepository },
   ],
@@ -38,6 +41,7 @@ import {
     TimesheetsRepository,
     RouteLogRepository,
     ExpensesRepository,
+    ReceiptsRepository,
     ReferenceRepository,
     StatusReportsRepository,
   ],

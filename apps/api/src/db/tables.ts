@@ -188,6 +188,25 @@ export interface ExpenseDetails {
   exd_Description: string | null;
 }
 
+/**
+ * Receipt files for an expense report. Legacy columns as in db/table.sql;
+ * ContentType, FileSize and Sha256 are added by db/migrations/001-expense-receipts.sql.
+ * FileFullPath holds the storage key.
+ */
+export interface ExpenseReceipts {
+  ReceiptId: number;
+  CustomerId: number;
+  ProjectId: number;
+  ExpenseId: number; // = ExpenseHeader.exh_ID
+  FileName: string | null;
+  CreatedBy: string | null;
+  CreatedDateTime: Date | null;
+  FileFullPath: string | null;
+  ContentType: string | null;
+  FileSize: number | null;
+  Sha256: string | null;
+}
+
 export interface ExpenseCategories {
   ctg_id: number;
   ctg_name: string;
@@ -228,6 +247,7 @@ export interface Database {
   TimesheetHrsDescription: TimesheetHrsDescription;
   ExpenseHeader: ExpenseHeader;
   ExpenseDetails: ExpenseDetails;
+  ExpenseReceipts: ExpenseReceipts;
   ExpenseCategories: ExpenseCategories;
   CurrencyMaster: CurrencyMaster;
   StatusReport: StatusReport;

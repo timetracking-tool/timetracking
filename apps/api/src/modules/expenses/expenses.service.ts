@@ -16,6 +16,7 @@ import { fromIso, isoOf, round2 } from '../../common/dates';
 import { ExpensesRepository, ProjectsRepository, ReferenceRepository, TimesheetsRepository } from '../../db/repositories';
 import { ExpenseHeader, RouteType, UserMaster } from '../../db/tables';
 import { compactRoute, routeOfApproval, toSlots, WorkflowService } from '../workflow/workflow.service';
+import { ReceiptsService } from './receipts.service';
 
 export const expenseRoute = (h: ExpenseHeader) =>
   compactRoute([h.exh_Route1, h.exh_Route2, h.exh_Route3, h.exh_Route4, h.exh_Route5]);
@@ -28,6 +29,7 @@ export class ExpensesService {
     private readonly reference: ReferenceRepository,
     private readonly timesheets: TimesheetsRepository,
     private readonly workflow: WorkflowService,
+    private readonly receipts: ReceiptsService,
   ) {}
 
   async list(user: UserMaster, filter: TimesheetFilter): Promise<ExpenseReportSummary[]> {
@@ -186,6 +188,7 @@ export class ExpensesService {
     if (h.exh_Status !== StatusCode.New || h.exh_SubmittedDate) {
       throw new ConflictException('Only drafts that were never submitted can be deleted.');
     }
+    await this.receipts.removeAll(id);
     await this.expenses.deleteHeader(id);
   }
 
@@ -242,6 +245,9 @@ export class ExpensesService {
       status: this.workflow.statusInfo(h.exh_Status, route, h.exh_NextApproval, h.exh_paid, names),
       rejectComments: status === 'rejected' ? h.exh_RejectComments : null,
       externalLink: h.exh_googledrivelink?.trim() || null,
+      receipts: await this.receipts.list(h.exh_ID),
+      canEditReceipts: editable,
+      receiptReader: this.receipts.reader.available,
       lines,
       route: this.workflow.people(route, names),
       timeline: submitted ? await this.workflow.timeline('E', h.exh_ID, h.exh_Status, route, h.exh_SubmittedDate, names) : [],

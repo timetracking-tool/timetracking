@@ -22,6 +22,51 @@ export type ExpenseLineInput = z.infer<typeof expenseLineInput>;
 export const expenseLine = expenseLineInput.extend({ categoryName: z.string() });
 export type ExpenseLine = z.infer<typeof expenseLine>;
 
+/** Receipt files: PDF, JPEG, PNG and iPhone HEIC/HEIF. */
+export const RECEIPT_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/heic', 'image/heif'] as const;
+export const RECEIPT_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png', '.heic', '.heif'] as const;
+export const RECEIPT_MAX_MB = 10;
+export const RECEIPT_MAX_FILES = 20;
+
+export const expenseReceipt = z.object({
+  id: z.number(),
+  fileName: z.string(),
+  contentType: z.string(),
+  size: z.number(),
+  uploadedAt: z.string().nullable(),
+  /** An image preview is available (JPEG, PNG, HEIC). */
+  previewable: z.boolean(),
+});
+export type ExpenseReceipt = z.infer<typeof expenseReceipt>;
+
+export const readReceiptsRequest = z.object({
+  receiptIds: z.array(z.number().int()).min(1, 'Select at least one receipt.').max(RECEIPT_MAX_FILES),
+});
+export type ReadReceiptsRequest = z.infer<typeof readReceiptsRequest>;
+
+/** A line proposed from a receipt. Never saved until the person adds it to the report. */
+export const receiptSuggestion = z.object({
+  receiptId: z.number(),
+  fileName: z.string(),
+  /** In the report's week, or null when missing or outside it (see receiptDate). */
+  date: isoDate.nullable(),
+  receiptDate: z.string().nullable(),
+  categoryId: z.number().nullable(),
+  paidBy,
+  amount: z.number(),
+  currency: z.string().nullable(),
+  description: z.string(),
+  confidence: z.enum(['high', 'medium', 'low']),
+  warnings: z.array(z.string()),
+});
+export type ReceiptSuggestion = z.infer<typeof receiptSuggestion>;
+
+export const readReceiptsResult = z.object({
+  suggestions: z.array(receiptSuggestion),
+  skipped: z.array(z.object({ receiptId: z.number(), fileName: z.string(), reason: z.string() })),
+});
+export type ReadReceiptsResult = z.infer<typeof readReceiptsResult>;
+
 export const expenseAction = z.enum(['save', 'submit', 'delete']);
 export type ExpenseAction = z.infer<typeof expenseAction>;
 
@@ -43,6 +88,11 @@ export const expenseReport = z.object({
   status: statusInfo,
   rejectComments: z.string().nullable(),
   externalLink: z.string().nullable(),
+  receipts: z.array(expenseReceipt),
+  /** Receipts can be added or removed (Draft / Rejected). */
+  canEditReceipts: z.boolean(),
+  /** The receipt reader (AI) is switched on for this server. */
+  receiptReader: z.boolean(),
   lines: z.array(expenseLine),
   route: z.array(personRef),
   timeline: z.array(timelineStep),

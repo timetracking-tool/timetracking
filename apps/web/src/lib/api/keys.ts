@@ -7,6 +7,7 @@ export const keys = {
   timesheetDetail: (weekStart: string, projectId: number) => ['timesheet', weekStart, projectId] as const,
   expenses: (status: string) => ['expenses', status] as const,
   expense: (id: number) => ['expense', id] as const,
+  receiptBlob: (path: string) => ['receiptBlob', path] as const,
   approvals: (tab: string, type?: string) => ['approvals', tab, type ?? 'all'] as const,
   review: (docType: string, id: number) => ['review', docType, id] as const,
   statusReports: ['statusReports'] as const,

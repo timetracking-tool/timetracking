@@ -19,7 +19,7 @@ import {
 import { notifications } from '@mantine/notifications';
 import { IconAlertTriangle, IconDots, IconPlus } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ExpenseCategoryOption, ExpenseLineInput, ExpenseReport, isWeekend, PaidBy, weekDays } from '@timetrax/shared';
+import { ExpenseLineInput, ExpenseReport, isWeekend, PaidBy, weekDays } from '@timetrax/shared';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApprovalTimeline } from '@/components/ApprovalTimeline';
@@ -32,6 +32,9 @@ import { keys } from '@/lib/api/keys';
 import { fmtDay, fmtMoney, fmtWeek } from '@/lib/format';
 import { useCurrencies, useExpenseCategories } from '@/lib/reference';
 import { useIsPhone } from '@/lib/responsive';
+import { categoryOptions } from './categoryOptions';
+import { FillLinesSheet } from './FillLinesSheet';
+import { ReceiptsCard } from './Receipts';
 
 interface Draft {
   description: string;
@@ -67,6 +70,8 @@ function Editor({ report }: { report: ExpenseReport }) {
   const [dirty, setDirty] = useState(false);
   const [lineSheet, setLineSheet] = useState<{ index: number | null } | null>(null);
   const [submitOpen, setSubmitOpen] = useState(false);
+  const [fillOpen, setFillOpen] = useState(false);
+  const [readIds, setReadIds] = useState<Set<number>>(() => new Set());
   const catName = (id: number) => categories.data?.find((c) => c.id === id)?.name ?? '…';
   const needsRate = draft.currency !== report.expenseCurrency;
 
@@ -201,6 +206,8 @@ function Editor({ report }: { report: ExpenseReport }) {
     </Table>
   );
 
+  const receiptsCard = <ReceiptsCard report={report} onFillLines={() => setFillOpen(true)} />;
+
   return (
     <>
       <PageHeader
@@ -275,6 +282,7 @@ function Editor({ report }: { report: ExpenseReport }) {
                 </Group>
               )}
             </Card>
+            {phone && receiptsCard}
             {hints.map((h) => (
               <Alert key={h} color="orange" icon={<IconAlertTriangle />} p="xs">
                 {h}
@@ -303,14 +311,7 @@ function Editor({ report }: { report: ExpenseReport }) {
         </Grid.Col>
         <Grid.Col span={{ base: 12, lg: 4 }}>
           <Stack>
-            <Card>
-              <Text fw={600} mb="xs">
-                Receipts
-              </Text>
-              <Text size="sm" c="dimmed">
-                Note: Receipt uploads are not yet available.
-              </Text>
-            </Card>
+            {!phone && receiptsCard}
             {report.timeline.length > 0 && (
               <Card>
                 <Text fw={600} mb="md">
@@ -338,7 +339,22 @@ function Editor({ report }: { report: ExpenseReport }) {
         }}
       />
 
-      <ResponsiveSheet opened={submitOpen} onClose={() => setSubmitOpen(false)} title="Submit expense report" size="md">
+      <FillLinesSheet
+        opened={fillOpen}
+        reportId={report.id}
+        receipts={report.receipts}
+        days={weekDays(report.weekStart)}
+        currency={draft.currency}
+        readIds={readIds}
+        onClose={() => setFillOpen(false)}
+        onRead={(ids) => setReadIds((s) => new Set([...s, ...ids]))}
+        onAdd={(lines) => {
+          update({ lines: [...draft.lines, ...lines] });
+          notifications.show({ message: `${lines.length} ${lines.length === 1 ? 'line' : 'lines'} added. Save to keep them.` });
+        }}
+      />
+
+      <ResponsiveSheet opened={submitOpen} onClose={() => setSubmitOpen(false)} title="Submit expense" size="md">
         <Stack>
           <Text>
             {draft.lines.length} {draft.lines.length === 1 ? 'line' : 'lines'} · <b>{fmtMoney(total, draft.currency)}</b>
@@ -456,14 +472,4 @@ function LineSheet({
       </Stack>
     </ResponsiveSheet>
   );
-}
-
-/** Mantine Select groups: { group, items }; ungrouped categories go under "Other". */
-function categoryOptions(categories: ExpenseCategoryOption[]) {
-  const groups = new Map<string, { value: string; label: string }[]>();
-  for (const c of categories) {
-    const g = c.group ?? 'Other';
-    groups.set(g, [...(groups.get(g) ?? []), { value: String(c.id), label: c.name }]);
-  }
-  return [...groups].map(([group, items]) => ({ group, items }));
 }

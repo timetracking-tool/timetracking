@@ -12,6 +12,7 @@ import { api, ApiError } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
 import { fmtDay, fmtMoney, fmtWeek } from '@/lib/format';
 import { useIsPhone } from '@/lib/responsive';
+import { ReceiptsCard } from '../expenses/Receipts';
 import { DecisionBar } from './DecisionBar';
 import { RejectSheet } from './RejectSheet';
 import { useDecision } from './useDecision';
@@ -121,12 +122,15 @@ function Review({ data }: { data: ExpenseReview }) {
           </Stack>
         </Grid.Col>
         <Grid.Col span={{ base: 12, lg: 4 }}>
-          <Card>
-            <Text fw={600} mb="md">
-              Approval
-            </Text>
-            <ApprovalTimeline steps={data.timeline} />
-          </Card>
+          <Stack>
+            <ReceiptsCard report={{ id: item.id, receipts: data.receipts }} />
+            <Card>
+              <Text fw={600} mb="md">
+                Approval
+              </Text>
+              <ApprovalTimeline steps={data.timeline} />
+            </Card>
+          </Stack>
         </Grid.Col>
       </Grid>
       {data.canDecide && phone && (

@@ -17,6 +17,7 @@ export class MemoryDb {
     this.initIdentity('tsd_LineNo', this.tables.TimeSheetDetails.map((r) => r.tsd_LineNo));
     this.initIdentity('thd_ID', this.tables.TimesheetHrsDescription.map((r) => r.thd_ID));
     this.initIdentity('exh_ID', this.tables.ExpenseHeader.map((r) => r.exh_ID));
+    this.initIdentity('ReceiptId', this.tables.ExpenseReceipts.map((r) => r.ReceiptId));
     this.initIdentity('ctg_id', this.tables.ExpenseCategories.map((r) => r.ctg_id));
     this.initIdentity('SR_ID', this.tables.StatusReport.map((r) => r.SR_ID));
     this.initIdentity('proj_id', this.tables.ProjectMaster.map((r) => r.proj_id));

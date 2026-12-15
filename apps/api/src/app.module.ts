@@ -11,10 +11,12 @@ import { ReportsModule } from './modules/reports/reports.module';
 import { StatusReportsModule } from './modules/status-reports/status-reports.module';
 import { TimeModule } from './modules/time/time.module';
 import { WorkflowModule } from './modules/workflow/workflow.module';
+import { StorageModule } from './storage/storage.module';
 
 @Module({
   imports: [
     DatabaseModule,
+    StorageModule,
     WorkflowModule,
     AuthModule,
     MeModule,

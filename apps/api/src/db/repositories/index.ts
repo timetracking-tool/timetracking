@@ -9,6 +9,7 @@ import type {
   ExpenseCategories,
   ExpenseDetails,
   ExpenseHeader,
+  ExpenseReceipts,
   ProjectMaster,
   ProjectResources,
   ProjectTasks,
@@ -108,6 +109,13 @@ export abstract class ExpensesRepository {
   /** ExpenseDetails has no line key, so lines are replaced as a set. */
   abstract replaceLines(expenseId: number, lines: Omit<ExpenseDetails, 'exd_ID'>[]): Promise<void>;
   abstract countLinesByCategory(categoryId: number): Promise<number>;
+}
+
+export abstract class ReceiptsRepository {
+  abstract findForExpense(expenseId: number): Promise<ExpenseReceipts[]>;
+  abstract findById(id: number): Promise<ExpenseReceipts | undefined>;
+  abstract insert(row: Omit<ExpenseReceipts, 'ReceiptId'>): Promise<ExpenseReceipts>;
+  abstract delete(id: number): Promise<void>;
 }
 
 export abstract class ReferenceRepository {

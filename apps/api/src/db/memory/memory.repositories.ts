@@ -4,6 +4,7 @@ import {
   ExpenseHeaderFilter,
   ExpensesRepository,
   ProjectsRepository,
+  ReceiptsRepository,
   ReferenceRepository,
   RouteLogRepository,
   StatusReportsRepository,
@@ -16,6 +17,7 @@ import type {
   ExpenseCategories,
   ExpenseDetails,
   ExpenseHeader,
+  ExpenseReceipts,
   ProjectMaster,
   ProjectResources,
   ProjectTasks,
@@ -381,5 +383,27 @@ export class MemoryStatusReportsRepository extends StatusReportsRepository {
   }
   async countForProject(projectId: number) {
     return this.db.tables.StatusReport.filter((r) => r.SR_ProjectID === projectId).length;
+  }
+}
+
+@Injectable()
+export class MemoryReceiptsRepository extends ReceiptsRepository {
+  constructor(private readonly db: MemoryDb) {
+    super();
+  }
+  async findForExpense(expenseId: number) {
+    return copy(this.db.tables.ExpenseReceipts.filter((r) => r.ExpenseId === expenseId));
+  }
+  async findById(id: number) {
+    const row = this.db.tables.ExpenseReceipts.find((r) => r.ReceiptId === id);
+    return row && { ...row };
+  }
+  async insert(row: Omit<ExpenseReceipts, 'ReceiptId'>) {
+    const receipt = { ...row, ReceiptId: this.db.nextId('ReceiptId') };
+    this.db.tables.ExpenseReceipts.push(receipt);
+    return { ...receipt };
+  }
+  async delete(id: number) {
+    this.db.tables.ExpenseReceipts = this.db.tables.ExpenseReceipts.filter((r) => r.ReceiptId !== id);
   }
 }

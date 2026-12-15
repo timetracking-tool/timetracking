@@ -19,3 +19,6 @@ docs/
 screenshots/
 .claude/
 CLAUDE.md
+
+# Local uploads
+.data/

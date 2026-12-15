@@ -25,6 +25,7 @@ export function seed(now: Date): Tables {
     TimesheetHrsDescription: [],
     ExpenseHeader: [],
     ExpenseDetails: [],
+    ExpenseReceipts: [],
     ExpenseCategories: [],
     CurrencyMaster: [],
     StatusReport: [],

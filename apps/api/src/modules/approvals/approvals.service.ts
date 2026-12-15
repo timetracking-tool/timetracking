@@ -23,6 +23,7 @@ import {
 } from '../../db/repositories';
 import type { ExpenseHeader, TimeSheetHeader, UserMaster } from '../../db/tables';
 import { expenseRoute, ExpensesService } from '../expenses/expenses.service';
+import { ReceiptsService } from '../expenses/receipts.service';
 import { TimeService } from '../time/time.service';
 import { compactRoute, WorkflowService } from '../workflow/workflow.service';
 
@@ -39,6 +40,7 @@ export class ApprovalsService {
     private readonly workflow: WorkflowService,
     private readonly time: TimeService,
     private readonly expenseService: ExpensesService,
+    private readonly receipts: ReceiptsService,
   ) {}
 
   async inbox(user: UserMaster, tab: ApprovalTab, type?: DocType): Promise<ApprovalItem[]> {
@@ -148,6 +150,7 @@ export class ApprovalsService {
       conversionRate: h.exh_ConversionRate,
       convertedAmount: h.exh_ConvertedAmount,
       lines,
+      receipts: await this.receipts.list(id),
       route: this.workflow.people(route, names),
       timeline: await this.workflow.timeline('E', id, h.exh_Status, route, h.exh_SubmittedDate, names),
       flags,
