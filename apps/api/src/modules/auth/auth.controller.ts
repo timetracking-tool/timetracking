@@ -2,7 +2,7 @@ import { Body, Controller, ForbiddenException, Get, HttpCode, Logger, Post, Quer
 import { AuthConfig, devLoginRequest, DevLoginRequest, DevPersona } from '@timetrax/shared';
 import type { CookieOptions, Request, Response } from 'express';
 import { Public } from '../../common/auth/decorators';
-import { GOOGLE_STATE_COOKIE, isProduction, issueSession, parseCookies, SESSION_COOKIE, sessionHours, sign, unsign } from '../../common/auth/session';
+import { devLoginEnabled, GOOGLE_STATE_COOKIE, isProduction, issueSession, parseCookies, SESSION_COOKIE, sessionHours, sign, unsign } from '../../common/auth/session';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe';
 import type { UserMaster } from '../../db/tables';
 import { devPersonas } from '../../db/dev-personas';
@@ -22,7 +22,7 @@ export class AuthController {
   @Public()
   @Get('config')
   config(): AuthConfig {
-    return { google: !!googleConfig(), dev: !isProduction() };
+    return { google: !!googleConfig(), dev: devLoginEnabled() };
   }
 
   /** Starts Google sign-in: remembers state, nonce and PKCE verifier in a signed cookie, then redirects. */
@@ -93,6 +93,6 @@ export class AuthController {
   }
 
   private assertDev() {
-    if (isProduction()) throw new ForbiddenException('Development sign-in is off.');
+    if (!devLoginEnabled()) throw new ForbiddenException('Development sign-in is off.');
   }
 }

@@ -13,6 +13,9 @@ const DEV_SECRET = 'timetrax-development-only-secret';
 
 export const isProduction = () => process.env.NODE_ENV === 'production';
 
+/** Sign-in as a sample user: always in development; in production only for a demo (DEMO_LOGIN=true, sample data). */
+export const devLoginEnabled = () => !isProduction() || process.env.DEMO_LOGIN === 'true';
+
 function secret(): string {
   const value = process.env.SESSION_SECRET;
   if (value && value.length >= 32) return value;
@@ -20,8 +23,13 @@ function secret(): string {
   return DEV_SECRET;
 }
 
-/** Throws at startup in production when SESSION_SECRET is missing. */
-export const assertSessionSecret = () => void secret();
+/** Throws at startup in production when SESSION_SECRET is missing, or when demo sign-in would expose exported company data. */
+export function assertSessionSecret() {
+  secret();
+  if (isProduction() && process.env.DEMO_LOGIN === 'true' && process.env.SEED_EXPORT_DIR?.trim()) {
+    throw new Error('DEMO_LOGIN only runs on sample data: remove SEED_EXPORT_DIR.');
+  }
+}
 
 const mac = (data: string) => createHmac('sha256', secret()).update(data).digest('base64url');
 
