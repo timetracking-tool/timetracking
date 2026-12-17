@@ -132,7 +132,10 @@ export function EntryEditor({ view, target, onApply, onClose }: Props) {
               }
               placeholder="Description"
               value={value.billableDescription}
-              onChange={(e) => setValue((v) => ({ ...v, billableDescription: e.currentTarget.value }))}
+              onChange={(e) => {
+                const text = e.currentTarget.value;
+                setValue((v) => ({ ...v, billableDescription: text }));
+              }}
               maxLength={DESCRIPTION_MAX}
               autosize
               minRows={2}
@@ -156,7 +159,10 @@ export function EntryEditor({ view, target, onApply, onClose }: Props) {
                 <Textarea
                   label="Non-billable description"
                   value={value.nonBillableDescription}
-                  onChange={(e) => setValue((v) => ({ ...v, nonBillableDescription: e.currentTarget.value }))}
+                  onChange={(e) => {
+                    const text = e.currentTarget.value;
+                    setValue((v) => ({ ...v, nonBillableDescription: text }));
+                  }}
                   maxLength={DESCRIPTION_MAX}
                   autosize
                   minRows={2}
