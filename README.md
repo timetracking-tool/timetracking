@@ -129,6 +129,12 @@ The web app is a PWA, built with `vite-plugin-pwa` (config in `apps/web/vite.con
 
 Hosting must serve `sw.js`, `manifest.webmanifest` and `index.html` with `Cache-Control: no-cache`, and `/assets/*` (hashed names) as long-lived `immutable`. Otherwise updates are slow to arrive.
 
+## Demo deployment (Render)
+
+`render.yaml` defines one free web service that runs the API and serves the built web app (`WEB_DIST`). In Render: **New → Blueprint**, pick this repository, apply. It signs in as sample users (`DEMO_LOGIN=true`), uses the built-in sample data only, and keeps it in memory: data resets when the service restarts or sleeps (~15 idle minutes on the free plan). To try the receipt reader, add `RECEIPT_READER` and the API key in the Render dashboard.
+
+To check it locally: `npm run build`, then from the repository root `NODE_ENV=production DEMO_LOGIN=true WEB_DIST=apps/web/dist SESSION_SECRET=<32+ characters> node apps/api/dist/main.js`.
+
 ## Configuration
 
 Copy `apps/api/.env.example` to `apps/api/.env` to change the port, the CORS origin, the data source, or to set up Google sign-in.

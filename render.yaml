@@ -1,0 +1,24 @@
+# Demo deployment on Render (New -> Blueprint): one free web service runs the API and serves the web app.
+# Sample data only, kept in memory: it resets when the service restarts or sleeps after ~15 idle minutes.
+services:
+  - type: web
+    name: timetrax-demo
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /api/auth/config
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: DEMO_LOGIN
+        value: "true"
+      - key: WEB_DIST
+        value: apps/web/dist
+      - key: SESSION_SECRET
+        generateValue: true
+      # Optional AI receipt reader: set in the Render dashboard, never here.
+      # RECEIPT_READER=openai and OPENAI_API_KEY
