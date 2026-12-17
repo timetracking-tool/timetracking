@@ -14,7 +14,7 @@ export class MemoryDb {
 
   constructor() {
     // SEED_EXPORT_DIR: local table exports instead of the synthetic seed (never in tests or git).
-    const exports = exportSeedConfig();
+    const exports = process.env.VITEST ? null : exportSeedConfig();
     if (exports) {
       const loaded = seedFromExports(new Date(), exports);
       this.tables = loaded.tables;

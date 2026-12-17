@@ -84,6 +84,17 @@ describe('recall and bulk approve', () => {
     expect(h.exh_resubmittedDate).not.toBeNull();
   });
 
+  it('deletes only drafts that were never submitted', async () => {
+    const h = db.tables.ExpenseHeader.find((e) => e.exh_ResourceID === 'res01' && e.exh_Status === StatusCode.Submitted)!;
+    await expenses.recall(user('res01'), h.exh_ID);
+    await expect(expenses.remove(user('res01'), h.exh_ID)).rejects.toThrow('never submitted');
+
+    const fresh = db.tables.ExpenseHeader.find((e) => e.exh_ResourceID === 'res01' && e.exh_Status === StatusCode.New && !e.exh_SubmittedDate)!;
+    await expect(expenses.remove(user('res02'), fresh.exh_ID)).rejects.toThrow();
+    await expenses.remove(user('res01'), fresh.exh_ID);
+    expect(db.tables.ExpenseHeader.some((e) => e.exh_ID === fresh.exh_ID)).toBe(false);
+  });
+
   it('refuses to recall once an approver has acted', async () => {
     const step2 = db.tables.TimeSheetHeader.find((h) => h.tsh_ResourceID === 'res01' && h.tsh_Status === 30)!;
     await expect(time.recall(user('res01'), step2.tsh_ID)).rejects.toThrow('already acted');

@@ -34,7 +34,7 @@ Sample data is relative to the current week and resets each time the API restart
 | `npm run dev:api` / `npm run dev:web` | Run one side only |
 | `npm run build` | Production build of all three packages |
 | `npm run typecheck` | Type-check every workspace |
-| `npm test` | Unit tests (Vitest) |
+| `npm test` | Unit tests (Vitest): API services, and web screens with Testing Library in jsdom |
 
 ## Structure
 
