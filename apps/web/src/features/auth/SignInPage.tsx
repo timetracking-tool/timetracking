@@ -1,5 +1,6 @@
 import { Alert, Button, Card, Center, Divider, Stack, Text, Title, UnstyledButton, Group } from '@mantine/core';
-import { IconBrandGoogle, IconChevronRight } from '@tabler/icons-react';
+import { useNetwork } from '@mantine/hooks';
+import { IconBrandGoogle, IconChevronRight, IconWifiOff } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
 import { authConfig, devPersona } from '@timetrax/shared';
 import { useState } from 'react';
@@ -32,6 +33,7 @@ export function SignInPage() {
   const from = (location.state as { from?: string } | null)?.from ?? '/';
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState<string>();
+  const { online } = useNetwork();
   const config = useQuery({ queryKey: ['authConfig'], queryFn: () => api('/auth/config', { schema: authConfig }) });
   const personas = useQuery({
     queryKey: ['devPersonas'],
@@ -68,6 +70,11 @@ export function SignInPage() {
               Time, expenses and status reports
             </Text>
           </Stack>
+          {!online && (
+            <Alert color="gray" icon={<IconWifiOff size={18} />} title="You're offline">
+              Note: Timetrax opens once you're back online.
+            </Alert>
+          )}
           {signOutReason && REASONS[signOutReason] && <Alert color="orange">{REASONS[signOutReason]}</Alert>}
           {googleError && <Alert color="red">{GOOGLE_ERRORS[googleError] ?? GOOGLE_ERRORS.failed}</Alert>}
           {error && <Alert color="red">{error}</Alert>}
@@ -102,7 +109,7 @@ export function SignInPage() {
               </Stack>
             </>
           )}
-          {config.isError && (
+          {online && config.isError && (
             <Text size="xs" c="dimmed" ta="center">
               The API isn't reachable. Start it with npm run dev.
             </Text>

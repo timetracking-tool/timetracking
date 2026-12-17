@@ -110,6 +110,20 @@ Google sign-in stays off until all three are set. Users are added by an admin fi
 
 **Development personas** (John Doe, Joe Bloggs, Erika Mustermann; fictional) sign in without Google. They're disabled when `NODE_ENV=production`, where `SESSION_SECRET` is also required.
 
+## Installable app (PWA)
+
+The web app is a PWA, built with `vite-plugin-pwa` (config in `apps/web/vite.config.ts`).
+
+| Part | Behaviour |
+|---|---|
+| Manifest | "Timetrax", standalone, theme `#35526C`. Icons in `apps/web/public/` (192, 512, maskable 512, Apple 180), generated from `favicon.svg` with `@vite-pwa/assets-generator`. |
+| Service worker | Precaches the app shell (HTML, JS, CSS, icons, Latin fonts), so the app opens offline. `/api` is never cached. Off in `npm run dev`: run `npm run build`, then `npx vite preview` in `apps/web` to try it (port 4173, `/api` proxied to the API). |
+| Updates | A new version shows "New version available" with Reload, and never reloads by itself, so unsaved hours stay. Open tabs check every hour. |
+| Install prompt | On phones from the second visit (one visit = one browser session): the browser's Install button on Android/Chrome, a Share → Add to Home Screen note on iOS. "Not now" hides it for good. |
+| Offline | The sign-in page says the device is offline, and the app continues to the requested page once the connection returns. Offline hours and receipts come in a later step. |
+
+Hosting must serve `sw.js`, `manifest.webmanifest` and `index.html` with `Cache-Control: no-cache`, and `/assets/*` (hashed names) as long-lived `immutable`. Otherwise updates are slow to arrive.
+
 ## Configuration
 
 Copy `apps/api/.env.example` to `apps/api/.env` to change the port, the CORS origin, the data source, or to set up Google sign-in.

@@ -3,6 +3,7 @@ import { useLocalStorage } from '@mantine/hooks';
 import { IconChevronDown, IconLogout, IconUser } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
+import { InstallBanner } from '@/components/InstallBanner';
 import { useIsPhone } from '@/lib/responsive';
 import { useSession } from '@/lib/session';
 import { BottomTabs } from './BottomTabs';
@@ -93,6 +94,7 @@ export function AppLayout() {
       </AppShell.Navbar>
       <AppShell.Main>
         <div style={{ maxWidth: collapsed ? 1600 : 1400, margin: '0 auto' }}>
+          {phone && <InstallBanner />}
           <Outlet />
         </div>
       </AppShell.Main>

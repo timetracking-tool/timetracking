@@ -53,6 +53,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [clearSession],
   );
 
+  // Opened offline: /me failed with no session to show. Check again once the connection returns
+  // (TanStack only refetches on reconnect if it saw the connection drop).
+  useEffect(() => {
+    const retry = () => {
+      if (queryClient.getQueryState(keys.me)?.status === 'error') void queryClient.refetchQueries({ queryKey: keys.me });
+    };
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [queryClient]);
+
   const signInAs = useCallback(
     async (userId: string) => {
       await api('/auth/dev-login', { method: 'POST', body: { userId } });
