@@ -3,9 +3,9 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { homeProject, homeView } from '@/test/fixtures';
-import { mockApi, renderWithProviders } from '@/test/render';
+import { ME, mockApi, renderWithProviders } from '@/test/render';
 import { AttentionPage } from './AttentionPage';
-import { HomePage } from './HomePage';
+import { HomePage, orderHomeProjects } from './HomePage';
 
 const attention = (n: number): AttentionItem[] =>
   Array.from({ length: n }, (_, i) => ({ kind: 'overdue', text: `Week ${40 + i} · Acme Water: overdue`, link: `/time/2026-10-0${i + 1}` }));
@@ -63,6 +63,33 @@ describe('Home', () => {
     const card = (await screen.findByText('Project 4')).closest('.mantine-Card-root') as HTMLElement;
     expect(within(card).getByRole('link', { name: /Time/ })).toHaveAttribute('href', '/time/2026-12-07?project=4');
     expect(within(card).getByRole('link', { name: /Status report/ })).toHaveAttribute('href', '/status/4/2026-12-07');
+  });
+});
+
+describe('Home: pinned projects', () => {
+  it('orders active projects, then pinned ones, then the rest', () => {
+    const ids = (list: ReturnType<typeof homeProject>[]) => list.map((p) => p.projectId);
+    const projects = [homeProject(1), homeProject(2), homeProject(3, { hours: 1 }), homeProject(4), homeProject(5, { hours: 2 })];
+    expect(ids(orderHomeProjects(projects, [4, 5]))).toEqual([5, 3, 4, 1, 2]);
+    expect(ids(orderHomeProjects(projects, []))).toEqual([3, 5, 1, 2, 4]);
+  });
+
+  it('shows pins from Choose projects and pins from Home', async () => {
+    const projects = Array.from({ length: 8 }, (_, i) => homeProject(i + 1));
+    const calls = mockApi({
+      'GET /me': { ...ME, favouriteProjects: [8] },
+      'GET /home': homeView({ projects }),
+      'PUT /me/favourite-projects/2': [8, 2],
+    });
+    renderWithProviders(<HomePage />);
+    await screen.findByText('Project 8');
+    expect(projectTitles()[0]).toBe('Project 8'); // pinned, so within the first 6
+    expect(screen.getByRole('button', { name: 'Unpin Project 8' })).toHaveAttribute('aria-pressed', 'true');
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Pin Project 2' }));
+    expect(calls.some((c) => c.method === 'PUT' && c.path === '/me/favourite-projects/2')).toBe(true);
+    expect(await screen.findByRole('button', { name: 'Unpin Project 2' })).toBeInTheDocument();
+    expect(projectTitles().slice(0, 2)).toEqual(['Project 2', 'Project 8']);
   });
 });
 

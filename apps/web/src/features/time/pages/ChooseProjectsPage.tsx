@@ -19,17 +19,13 @@ import {
   IconArrowsSort,
   IconArrowUp,
   IconLock,
-  IconPin,
-  IconPinFilled,
   IconSearch,
   IconSelector,
 } from '@tabler/icons-react';
-import { notifications } from '@mantine/notifications';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
   addDays,
   isValidWeekStart,
-  Me,
   ProjectWeek,
   weekView as weekViewSchema,
   WeekView,
@@ -37,12 +33,14 @@ import {
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { PageHeader } from '@/components/PageHeader';
+import { PinButton } from '@/components/PinButton';
 import { EmptyState, ErrorState, LoadingState } from '@/components/States';
 import { StatusBadge } from '@/components/StatusBadge';
 import { WeekSwitcher } from '@/components/WeekSwitcher';
 import { WeekLabel } from '@/components/WeekLabel';
 import { api } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
+import { usePinProject } from '@/lib/pins';
 import { fmtHours, fmtDate } from '@/lib/format';
 import { useIsPhone } from '@/lib/responsive';
 import { useMe } from '@/lib/session';
@@ -111,59 +109,6 @@ function sortProjects(
   };
   return [...list].sort(
     (a, b) => pin(b) - pin(a) || sort.dir * compare[sort.key](a, b) || byName(a, b),
-  );
-}
-
-/** Pin or unpin a project for the signed-in person; the list updates at once. */
-function usePinProject() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ projectId, pin }: { projectId: number; pin: boolean }) =>
-      api<number[]>(`/me/favourite-projects/${projectId}`, { method: pin ? 'PUT' : 'DELETE' }),
-    onMutate: ({ projectId, pin }) => {
-      const before = qc.getQueryData<Me>(keys.me);
-      qc.setQueryData<Me>(
-        keys.me,
-        (m) =>
-          m && {
-            ...m,
-            favouriteProjects: pin
-              ? [...m.favouriteProjects.filter((id) => id !== projectId), projectId]
-              : m.favouriteProjects.filter((id) => id !== projectId),
-          },
-      );
-      return { before };
-    },
-    onSuccess: (list) =>
-      qc.setQueryData<Me>(keys.me, (m) => m && { ...m, favouriteProjects: list }),
-    onError: (_e, _v, ctx) => {
-      if (ctx?.before) qc.setQueryData(keys.me, ctx.before);
-      notifications.show({ color: 'red', message: "The pin wasn't saved. Try again." });
-    },
-  });
-}
-
-function PinButton({
-  project,
-  pinned,
-  onToggle,
-}: {
-  project: ProjectWeek;
-  pinned: boolean;
-  onToggle: () => void;
-}) {
-  const label = `${pinned ? 'Unpin' : 'Pin'} ${project.projectName}`;
-  return (
-    <ActionIcon
-      variant="subtle"
-      color={pinned ? 'trax' : 'gray'}
-      onClick={onToggle}
-      aria-label={label}
-      aria-pressed={pinned}
-      title={pinned ? 'Unpin' : 'Pin to top'}
-    >
-      {pinned ? <IconPinFilled size={16} /> : <IconPin size={16} />}
-    </ActionIcon>
   );
 }
 
@@ -395,7 +340,7 @@ function Chooser({ view }: { view: WeekView }) {
                 styles={{ body: { minHeight: 44, alignItems: 'center' } }}
               />
               <PinButton
-                project={p}
+                name={p.projectName}
                 pinned={pinned.includes(p.projectId)}
                 onToggle={() => togglePin(p)}
               />
@@ -440,7 +385,7 @@ function Chooser({ view }: { view: WeekView }) {
                   </Table.Td>
                   <Table.Td px={0}>
                     <PinButton
-                      project={p}
+                      name={p.projectName}
                       pinned={pinned.includes(p.projectId)}
                       onToggle={() => togglePin(p)}
                     />

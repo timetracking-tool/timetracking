@@ -4,12 +4,14 @@ import { useQuery } from '@tanstack/react-query';
 import { HomeProject, homeView, HomeView, todayIso } from '@timetrax/shared';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { PinButton } from '@/components/PinButton';
 import { ErrorState, LoadingState } from '@/components/States';
 import { StatusBadge } from '@/components/StatusBadge';
 import { WeekLabel } from '@/components/WeekLabel';
 import { api } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
 import { fmtHours, fmtDate, fmtWeek, fmtWeekday } from '@/lib/format';
+import { usePinProject } from '@/lib/pins';
 import { useMe } from '@/lib/session';
 import { AttentionList } from './AttentionList';
 
@@ -23,6 +25,13 @@ function isActive(p: HomeProject) {
   return p.hours > 0 || (p.timeStatus !== 'notStarted' && p.timeStatus !== 'draft') || p.expenseReportId !== null;
 }
 
+/** Active projects first, then pinned ones (shared with Choose projects), then the rest; pins lead within each group. */
+export function orderHomeProjects(projects: HomeProject[], pinned: number[]): HomeProject[] {
+  const rank = (p: HomeProject) => (isActive(p) ? 0 : pinned.includes(p.projectId) ? 1 : 2);
+  const pin = (p: HomeProject) => (pinned.includes(p.projectId) ? 0 : 1);
+  return [...projects].sort((a, b) => rank(a) - rank(b) || pin(a) - pin(b));
+}
+
 function greeting() {
   const h = new Date().getHours();
   return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
@@ -33,13 +42,14 @@ export function HomePage() {
   const me = useMe();
   const query = useHomeView();
   const [allProjects, setAllProjects] = useState(false);
+  const pinMutation = usePinProject();
   if (query.isPending) return <LoadingState />;
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   const home = query.data;
   const today = todayIso();
   const toGo = Math.max(0, home.expectedHours - home.totalHours);
   const emptyWeekdays = home.days.filter((d, i) => i < 5 && d.date < today && d.hours === 0);
-  const projects = [...home.projects.filter(isActive), ...home.projects.filter((p) => !isActive(p))];
+  const projects = orderHomeProjects(home.projects, me.favouriteProjects);
   const shownProjects = allProjects ? projects : projects.slice(0, PROJECTS_ON_HOME);
 
   const week = (
@@ -120,9 +130,14 @@ export function HomePage() {
           <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
             {shownProjects.map((p) => (
               <Card key={p.projectId} padding="md">
-                <Text fw={600} mb="xs">
-                  {p.projectName}
-                </Text>
+                <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs" mb="xs">
+                  <Text fw={600}>{p.projectName}</Text>
+                  <PinButton
+                    name={p.projectName}
+                    pinned={me.favouriteProjects.includes(p.projectId)}
+                    onToggle={() => pinMutation.mutate({ projectId: p.projectId, pin: !me.favouriteProjects.includes(p.projectId) })}
+                  />
+                </Group>
                 <Row label="Time" to={`/time/${home.weekStart}?project=${p.projectId}`}>
                   <StatusBadge status={p.timeStatus} size="sm" />
                   <Text size="sm" className="num">
