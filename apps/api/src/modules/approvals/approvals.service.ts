@@ -318,7 +318,8 @@ export class ApprovalsService {
 const leaveTaskIds = (tasks: ProjectTasks[]) =>
   new Set(tasks.filter((t) => ['Holiday', 'Vacation'].includes(t.task_name)).map((t) => t.task_id));
 
-const dayLabel = (d: string) => new Date(`${d}T00:00:00Z`).toUTCString().slice(0, 11);
+const dayLabel = (d: string) =>
+  new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 
 /** NF-26 advisories: weekend hours, days over 10 h, empty weekdays, leave. */
 export function timesheetFlags(weekStart: string, cells: Cell[], tasks: ProjectTasks[]): string[] {

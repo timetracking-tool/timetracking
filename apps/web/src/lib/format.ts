@@ -1,35 +1,44 @@
 import { isoWeekNumber, parseIso, weekEndOf } from '@timetrax/shared';
 
-// One date style everywhere: day before month ("20 Dec 2026"), whatever the browser locale.
-const LOCALE = 'en-GB';
-const dayFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
-const dayLongFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
-const fullDateFmt = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+// One date style everywhere, US order ("Dec 14, 2026"), whatever the browser locale.
+const LOCALE = 'en-US';
+const dayFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+const dayLongFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC' });
+const fullDateFmt = new Intl.DateTimeFormat(LOCALE, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const monthDayFmt = new Intl.DateTimeFormat(LOCALE, { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const weekdayFmt = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', timeZone: 'UTC' });
-const timeFmt = new Intl.DateTimeFormat(LOCALE, { hour: '2-digit', minute: '2-digit' });
+const timeFmt = new Intl.DateTimeFormat(LOCALE, { hour: 'numeric', minute: '2-digit' });
 
-/** "Wed 9 Dec": a day inside a week that's already shown */
+/** "Wed, Dec 9": a day inside a week that's already shown */
 export const fmtDay = (iso: string) => dayFmt.format(parseIso(iso));
-/** "Wednesday 9 Dec" */
+/** "Wednesday, Dec 9" */
 export const fmtDayLong = (iso: string) => dayLongFmt.format(parseIso(iso));
-/** "9 Dec 2026" */
+/** "Dec 9, 2026" */
 export const fmtDate = (iso: string) => fullDateFmt.format(parseIso(iso));
 /** "Wed" */
 export const fmtWeekday = (iso: string) => weekdayFmt.format(parseIso(iso));
 /** Day of month: "9" */
 export const fmtDom = (iso: string) => String(parseIso(iso).getUTCDate());
-/** "14 Dec 2026, 09:12" from a full timestamp, in local time */
+/** "Dec 14, 2026, 4:00 AM" from a full timestamp, in local time */
 export const fmtStamp = (ts: string) => {
   const d = new Date(ts);
   return `${fullDateFmt.format(new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())))}, ${timeFmt.format(d)}`;
 };
 export const fmtTime = (d: Date) => timeFmt.format(d);
 
-/** "7 Dec 2026 – 13 Dec 2026" */
-export const fmtRange = (weekStart: string): string =>
-  `${fullDateFmt.format(parseIso(weekStart))} – ${fullDateFmt.format(parseIso(weekEndOf(weekStart)))}`;
+/**
+ * "Dec 7 – Dec 13, 2026"; "Dec 28, 2026 – Jan 3, 2027" across a new year.
+ * Both ends keep their month, so a range never reads as "7–Dec 13".
+ */
+export const fmtRange = (weekStart: string): string => {
+  const start = parseIso(weekStart);
+  const end = parseIso(weekEndOf(weekStart));
+  return start.getUTCFullYear() === end.getUTCFullYear()
+    ? `${monthDayFmt.format(start)} – ${fullDateFmt.format(end)}`
+    : `${fullDateFmt.format(start)} – ${fullDateFmt.format(end)}`;
+};
 
-/** "Week 50 · 7 Dec 2026 – 13 Dec 2026" */
+/** "Week 50 · Dec 7 – Dec 13, 2026" */
 export const fmtWeek = (weekStart: string) => `Week ${isoWeekNumber(weekStart)} · ${fmtRange(weekStart)}`;
 
 /** Hours as "7.5" or "7:30" per preference. */
@@ -42,7 +51,7 @@ export function fmtHours(hours: number, format: 'decimal' | 'hm' = 'decimal'): s
 }
 
 export function fmtMoney(amount: number, currency: string): string {
-  return `${currency} ${new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount)}`;
+  return `${currency} ${new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount)}`;
 }
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
