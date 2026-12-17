@@ -2,7 +2,7 @@
 
 Timesheets, expense reports and weekly status reports. This replaces the classic ASP Timetrax with a React web app that works on phones, and a TypeScript API.
 
-The API currently serves **synthetic sample data from memory**. Its tables use the production SQL Server table and column names (`db/table.sql`), so connecting the real database means swapping one module (see [Connecting SQL Server](#connecting-sql-server)).
+The API currently serves **synthetic sample data from memory**. Its tables use the production SQL Server table and column names (`apps/api/src/db/tables.ts`; the full schema scripts are kept outside git), so connecting the real database means swapping one module (see [Connecting SQL Server](#connecting-sql-server)).
 
 ## Quick start
 

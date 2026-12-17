@@ -1,5 +1,5 @@
 /**
- * Row types for the production tables the API uses, mirroring db/table.sql
+ * Row types for the production tables the API uses, mirroring the production schema (db/table.sql, kept outside git)
  * (DB `Timetrax`, schema `dbo`). Names and column names must stay identical:
  * the SQL Server repositories will read and write these tables as they are.
  * Only the columns the API uses are listed; db/table.sql has the full definitions.

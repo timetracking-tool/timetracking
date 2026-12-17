@@ -25,3 +25,8 @@ CLAUDE.md
 
 # Local data exports (e.g. UserMaster_202612150811.sql): never commit
 db/*_[0-9]*.sql
+
+# Production schema scripts (table, procedure, index): reference only, kept local
+db/table.sql
+db/procedure.sql
+db/index.sql
