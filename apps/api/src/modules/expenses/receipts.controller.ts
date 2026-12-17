@@ -38,7 +38,7 @@ export class ReceiptsController {
     @Param('id', ParseIntPipe) id: number,
     @Body(new ZodValidationPipe(readReceiptsRequest)) body: ReadReceiptsRequest,
   ) {
-    return this.receipts.read(user, id, body.receiptIds);
+    return this.receipts.read(user, id, body.receiptIds, body.lines);
   }
 
   @Get(':receiptId/file')

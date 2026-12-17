@@ -14,6 +14,21 @@ interface Row extends ReceiptSuggestion {
 
 const rowValid = (r: Row) => !!r.date && !!r.categoryId && r.amount > 0;
 
+/** A suggestion complete enough to become a line without a choice from the person. */
+export const isComplete = (s: ReceiptSuggestion) => !!s.date && !!s.categoryId && s.amount > 0 && !s.duplicate;
+
+/** A line in the editor's draft; `source` marks one filled from a receipt and not yet saved. */
+export type DraftLine = ExpenseLineInput & { source?: { fileName: string; confidence: ReceiptSuggestion['confidence'] } };
+
+export const toLine = (s: ReceiptSuggestion): DraftLine => ({
+  date: s.date!,
+  categoryId: s.categoryId!,
+  paidBy: s.paidBy,
+  amount: s.amount,
+  description: s.description,
+  source: { fileName: s.fileName, confidence: s.confidence },
+});
+
 /** D4: reads receipts with AI and proposes lines. Nothing is added until the person confirms. */
 export function FillLinesSheet({
   opened,
@@ -22,6 +37,8 @@ export function FillLinesSheet({
   days,
   currency,
   readIds,
+  lines,
+  preread,
   onClose,
   onRead,
   onAdd,
@@ -33,9 +50,13 @@ export function FillLinesSheet({
   currency: string;
   /** Receipts already read in this session; not pre-selected again. */
   readIds: Set<number>;
+  /** The editor's current lines, checked for duplicates. */
+  lines: ExpenseLineInput[];
+  /** Results already read (after an upload): opens on the review step with every line selected. */
+  preread?: ReadReceiptsResult | null;
   onClose: () => void;
   onRead: (ids: number[]) => void;
-  onAdd: (lines: ExpenseLineInput[]) => void;
+  onAdd: (lines: DraftLine[]) => void;
 }) {
   const categories = useExpenseCategories();
   const [selected, setSelected] = useState<number[]>([]);
@@ -44,6 +65,11 @@ export function FillLinesSheet({
 
   useEffect(() => {
     if (!opened) return;
+    if (preread) {
+      setRows(preread.suggestions.map((s) => ({ ...s, checked: !s.duplicate })));
+      setSkipped(preread.skipped);
+      return;
+    }
     const fresh = receipts.filter((r) => !readIds.has(r.id)).map((r) => r.id);
     setSelected(fresh.length ? fresh : receipts.map((r) => r.id));
     setRows(null);
@@ -52,10 +78,10 @@ export function FillLinesSheet({
   }, [opened]);
 
   const read = useMutation({
-    mutationFn: () => api<ReadReceiptsResult>(`/expense-reports/${reportId}/receipts/read`, { method: 'POST', body: { receiptIds: selected } }),
+    mutationFn: () => api<ReadReceiptsResult>(`/expense-reports/${reportId}/receipts/read`, { method: 'POST', body: { receiptIds: selected, lines } }),
     onSuccess: (res) => {
       onRead(selected);
-      setRows(res.suggestions.map((s) => ({ ...s, checked: !!s.date && !!s.categoryId })));
+      setRows(res.suggestions.map((s) => ({ ...s, checked: isComplete(s) })));
       setSkipped(res.skipped);
     },
   });
@@ -66,7 +92,7 @@ export function FillLinesSheet({
   const dayOptions = days.map((d) => ({ value: d, label: fmtDay(d) }));
 
   const add = () => {
-    onAdd(chosen.map((r) => ({ date: r.date!, categoryId: r.categoryId!, paidBy: r.paidBy, amount: r.amount, description: r.description })));
+    onAdd(chosen.map(toLine));
     onClose();
   };
 
@@ -103,6 +129,7 @@ export function FillLinesSheet({
         </Stack>
       ) : (
         <Stack>
+          {preread && rows.length > 0 && <Text size="sm" c="dimmed">Note: These lines need a choice before they can be added.</Text>}
           {skipped.map((s) => (
             <Alert key={s.receiptId} color="orange" p="xs">
               {s.fileName}: {s.reason}
@@ -118,11 +145,18 @@ export function FillLinesSheet({
                   onChange={(e) => patch(i, { checked: e.currentTarget.checked })}
                   aria-label={`Add line from ${r.fileName}`}
                 />
-                {r.confidence !== 'high' && (
-                  <Badge color={r.confidence === 'low' ? 'orange' : 'gray'} variant="light">
-                    {r.confidence === 'low' ? 'Low confidence' : 'Check'}
-                  </Badge>
-                )}
+                <Group gap={4} wrap="nowrap">
+                  {r.duplicate && (
+                    <Badge color="red" variant="light">
+                      Possible duplicate
+                    </Badge>
+                  )}
+                  {r.confidence !== 'high' && (
+                    <Badge color={r.confidence === 'low' ? 'orange' : 'gray'} variant="light">
+                      {r.confidence === 'low' ? 'Low confidence' : 'Check'}
+                    </Badge>
+                  )}
+                </Group>
               </Group>
               <Grid gutter="xs">
                 <Grid.Col span={{ base: 6, sm: 3 }}>
@@ -182,6 +216,11 @@ export function FillLinesSheet({
                   <TextInput label="Description" size="xs" value={r.description} onChange={(e) => patch(i, { description: e.currentTarget.value })} maxLength={2000} />
                 </Grid.Col>
               </Grid>
+              {r.duplicate && (
+                <Text size="xs" c="var(--tt-danger)" mt={4}>
+                  {r.duplicate}
+                </Text>
+              )}
               {r.warnings.map((w) => (
                 <Text key={w} size="xs" c="var(--tt-warning)" mt={4}>
                   {w}

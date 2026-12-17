@@ -95,10 +95,14 @@ interface Props {
   report: Pick<ExpenseReport, 'id' | 'receipts'> & Partial<Pick<ExpenseReport, 'canEditReceipts' | 'receiptReader'>>;
   /** Opens the receipt reader (editor only). */
   onFillLines?: () => void;
+  /** Called with the receipts just uploaded. */
+  onUploaded?: (added: ExpenseReceipt[]) => void;
+  /** The reader is working on new uploads. */
+  reading?: boolean;
 }
 
 /** Receipt files for a report: upload, preview, remove. Read-only for approvers. */
-export function ReceiptsCard({ report, onFillLines }: Props) {
+export function ReceiptsCard({ report, onFillLines, onUploaded, reading }: Props) {
   const qc = useQueryClient();
   const phone = useIsPhone();
   const canEdit = !!report.canEditReceipts;
@@ -125,8 +129,11 @@ export function ReceiptsCard({ report, onFillLines }: Props) {
       return api<ExpenseReceipt[]>(`/expense-reports/${report.id}/receipts`, { method: 'POST', body: form });
     },
     onSuccess: (list) => {
+      const before = new Set(receipts.map((r) => r.id));
       setReceipts(list);
       setError(null);
+      const added = list.filter((r) => !before.has(r.id));
+      if (added.length) onUploaded?.(added);
     },
     onError: (e, files) => (e instanceof ApiError && e.kind === 'offline' ? queue(files) : setError(errorText(e))),
   });
@@ -167,7 +174,14 @@ export function ReceiptsCard({ report, onFillLines }: Props) {
     <Card {...drop} style={dragging ? { outline: '2px dashed var(--mantine-color-trax-5)', outlineOffset: -6 } : undefined} data-testid="receipts">
       <Group justify="space-between" mb="xs">
         <Text fw={600}>Receipts{receipts.length + queued.length ? ` · ${receipts.length + queued.length}` : ''}</Text>
-        {canEdit && report.receiptReader && receipts.length > 0 && onFillLines && (
+        {reading ? (
+          <Group gap={6}>
+            <Loader size={14} />
+            <Text size="xs" c="dimmed">
+              Reading receipts…
+            </Text>
+          </Group>
+        ) : canEdit && report.receiptReader && receipts.length > 0 && onFillLines && (
           <Button size="xs" variant="light" leftSection={<IconSparkles size={14} />} onClick={onFillLines}>
             Fill lines
           </Button>

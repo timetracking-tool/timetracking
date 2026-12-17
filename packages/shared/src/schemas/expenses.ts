@@ -41,6 +41,8 @@ export type ExpenseReceipt = z.infer<typeof expenseReceipt>;
 
 export const readReceiptsRequest = z.object({
   receiptIds: z.array(z.number().int()).min(1, 'Select at least one receipt.').max(RECEIPT_MAX_FILES),
+  /** The editor's current lines, saved or not, checked for duplicates instead of the saved ones. */
+  lines: z.array(expenseLineInput).max(500).optional(),
 });
 export type ReadReceiptsRequest = z.infer<typeof readReceiptsRequest>;
 
@@ -57,6 +59,8 @@ export const receiptSuggestion = z.object({
   currency: z.string().nullable(),
   description: z.string(),
   confidence: z.enum(['high', 'medium', 'low']),
+  /** Why this looks like an expense already entered; null when it doesn't. */
+  duplicate: z.string().nullable(),
   warnings: z.array(z.string()),
 });
 export type ReceiptSuggestion = z.infer<typeof receiptSuggestion>;

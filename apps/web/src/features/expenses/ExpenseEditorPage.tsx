@@ -2,6 +2,7 @@ import {
   ActionIcon,
   Alert,
   Anchor,
+  Badge,
   Button,
   Card,
   Grid,
@@ -15,12 +16,13 @@ import {
   Text,
   Textarea,
   TextInput,
+  Tooltip,
 } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { IconAlertTriangle, IconDots, IconPlus } from '@tabler/icons-react';
+import { IconAlertTriangle, IconDots, IconPlus, IconSparkles } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ExpenseLineInput, ExpenseReport, isWeekend, PaidBy, weekDays } from '@timetrax/shared';
-import { useEffect, useMemo, useState } from 'react';
+import { ExpenseLineInput, ExpenseReceipt, ExpenseReport, isWeekend, PaidBy, ReadReceiptsResult, weekDays } from '@timetrax/shared';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApprovalTimeline } from '@/components/ApprovalTimeline';
 import { PageHeader } from '@/components/PageHeader';
@@ -35,14 +37,34 @@ import { fmtDay, fmtMoney } from '@/lib/format';
 import { useCurrencies, useExpenseCategories } from '@/lib/reference';
 import { useIsPhone } from '@/lib/responsive';
 import { categoryOptions } from './categoryOptions';
-import { FillLinesSheet } from './FillLinesSheet';
+import { DraftLine, FillLinesSheet, isComplete, toLine } from './FillLinesSheet';
 import { ReceiptsCard } from './Receipts';
 
 interface Draft {
   description: string;
   currency: string;
   conversionRate: number | null;
-  lines: ExpenseLineInput[];
+  lines: DraftLine[];
+}
+
+const plain = ({ source: _, ...line }: DraftLine): ExpenseLineInput => line;
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Marks a line filled from a receipt; "Check" when the reader was unsure. */
+function SourceMark({ line }: { line: DraftLine }) {
+  if (!line.source) return null;
+  return (
+    <Tooltip label={`From ${line.source.fileName}. Not saved yet.`}>
+      <Group gap={4} wrap="nowrap" component="span" style={{ display: 'inline-flex', verticalAlign: 'middle' }}>
+        <IconSparkles size={14} color="var(--mantine-color-trax-6)" aria-label="From a receipt" />
+        {line.source.confidence !== 'high' && (
+          <Badge size="xs" variant="light" color={line.source.confidence === 'low' ? 'orange' : 'gray'}>
+            Check
+          </Badge>
+        )}
+      </Group>
+    </Tooltip>
+  );
 }
 
 const toDraft = (r: ExpenseReport): Draft => ({
@@ -75,6 +97,10 @@ function Editor({ report }: { report: ExpenseReport }) {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [fillOpen, setFillOpen] = useState(false);
   const [readIds, setReadIds] = useState<Set<number>>(() => new Set());
+  const [preread, setPreread] = useState<ReadReceiptsResult | null>(null);
+  // Latest lines for the duplicate check when a read starts after an upload.
+  const draftRef = useRef(draft.lines);
+  draftRef.current = draft.lines;
   const catName = (id: number) => categories.data?.find((c) => c.id === id)?.name ?? '…';
   const needsRate = draft.currency !== report.expenseCurrency;
 
@@ -90,9 +116,14 @@ function Editor({ report }: { report: ExpenseReport }) {
   };
 
   const save = useMutation({
-    mutationFn: () => api<ExpenseReport>(`/expense-reports/${report.id}`, { method: 'PUT', body: { ...draft, conversionRate: needsRate ? draft.conversionRate : null } }),
+    mutationFn: () =>
+      api<ExpenseReport>(`/expense-reports/${report.id}`, {
+        method: 'PUT',
+        body: { ...draft, lines: draft.lines.map(plain), conversionRate: needsRate ? draft.conversionRate : null },
+      }),
     onSuccess: (r) => {
       refresh(r);
+      setDraft((d) => ({ ...d, lines: d.lines.map(plain) }));
       setDirty(false);
       notifications.show({ message: 'Saved.' });
     },
@@ -116,6 +147,33 @@ function Editor({ report }: { report: ExpenseReport }) {
       navigate('/expenses');
     },
   });
+
+  // Reads receipts as they are uploaded: complete lines join the draft, the rest open for review.
+  const autoFill = useMutation({
+    mutationFn: (added: ExpenseReceipt[]) =>
+      api<ReadReceiptsResult>(`/expense-reports/${report.id}/receipts/read`, {
+        method: 'POST',
+        body: { receiptIds: added.map((r) => r.id), lines: draftRef.current.map(plain) },
+      }),
+    onSuccess: (res, added) => {
+      setReadIds((s) => new Set([...s, ...added.map((r) => r.id)]));
+      const ready = res.suggestions.filter(isComplete);
+      const pending = res.suggestions.filter((s) => !isComplete(s));
+      if (ready.length) {
+        setDraft((d) => ({ ...d, lines: [...d.lines, ...ready.map(toLine)] }));
+        setDirty(true);
+        notifications.show({ message: `${plural(ready.length, 'line', 'lines')} added from receipts. Save to keep them.` });
+      }
+      if (pending.length) {
+        setPreread({ suggestions: pending, skipped: res.skipped });
+        setFillOpen(true);
+      } else {
+        res.skipped.forEach((s) => notifications.show({ color: 'orange', message: `${s.fileName}: ${s.reason}` }));
+      }
+    },
+    onError: () => notifications.show({ color: 'orange', message: 'Receipts could not be read. Use Fill lines to try again.' }),
+  });
+  const canAutoFill = editable && report.receiptReader;
 
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => dirty && e.preventDefault();
@@ -145,9 +203,12 @@ function Editor({ report }: { report: ExpenseReport }) {
       {draft.lines.map((l, i) => (
         <Card key={i} padding="sm" onClick={() => editable && setLineSheet({ index: i })} style={{ cursor: editable ? 'pointer' : undefined }}>
           <Group justify="space-between">
-            <Text size="sm" fw={600}>
-              {fmtDay(l.date)} · {catName(l.categoryId)}
-            </Text>
+            <Group gap={6} wrap="nowrap">
+              <Text size="sm" fw={600}>
+                {fmtDay(l.date)} · {catName(l.categoryId)}
+              </Text>
+              <SourceMark line={l} />
+            </Group>
             <Text fw={600} className="num">
               {fmtMoney(l.amount, draft.currency)}
             </Text>
@@ -174,7 +235,12 @@ function Editor({ report }: { report: ExpenseReport }) {
       <Table.Tbody>
         {draft.lines.map((l, i) => (
           <Table.Tr key={i}>
-            <Table.Td>{fmtDay(l.date)}</Table.Td>
+            <Table.Td>
+              <Group gap={6} wrap="nowrap">
+                {fmtDay(l.date)}
+                <SourceMark line={l} />
+              </Group>
+            </Table.Td>
             <Table.Td>{catName(l.categoryId)}</Table.Td>
             <Table.Td>{l.paidBy === 'self' ? 'Self' : 'Company'}</Table.Td>
             <Table.Td>
@@ -209,7 +275,17 @@ function Editor({ report }: { report: ExpenseReport }) {
     </Table>
   );
 
-  const receiptsCard = <ReceiptsCard report={report} onFillLines={() => setFillOpen(true)} />;
+  const receiptsCard = (
+    <ReceiptsCard
+      report={report}
+      onFillLines={() => {
+        setPreread(null);
+        setFillOpen(true);
+      }}
+      onUploaded={canAutoFill ? (added) => autoFill.mutate(added) : undefined}
+      reading={autoFill.isPending}
+    />
+  );
 
   return (
     <>
@@ -346,7 +422,7 @@ function Editor({ report }: { report: ExpenseReport }) {
         onClose={() => setLineSheet(null)}
         onSave={(line, another) => {
           const lines = [...draft.lines];
-          if (lineSheet?.index != null) lines[lineSheet.index] = line;
+          if (lineSheet?.index != null) lines[lineSheet.index] = plain(line);
           else lines.push(line);
           update({ lines });
           if (!another) setLineSheet(null);
@@ -360,11 +436,17 @@ function Editor({ report }: { report: ExpenseReport }) {
         days={weekDays(report.weekStart)}
         currency={draft.currency}
         readIds={readIds}
-        onClose={() => setFillOpen(false)}
+        lines={draft.lines.map(plain)}
+        preread={preread}
+        onClose={() => {
+          setFillOpen(false);
+          setPreread(null);
+        }}
         onRead={(ids) => setReadIds((s) => new Set([...s, ...ids]))}
         onAdd={(lines) => {
-          update({ lines: [...draft.lines, ...lines] });
-          notifications.show({ message: `${lines.length} ${lines.length === 1 ? 'line' : 'lines'} added. Save to keep them.` });
+          setDraft((d) => ({ ...d, lines: [...d.lines, ...lines] }));
+          setDirty(true);
+          notifications.show({ message: `${plural(lines.length, 'line', 'lines')} added. Save to keep them.` });
         }}
       />
 

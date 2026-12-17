@@ -11,7 +11,7 @@ import {
 } from '../../db/memory/memory.repositories';
 import { MemoryFileStorage } from '../../storage/file-storage';
 import { cleanFileName, sniffReceiptType } from './receipt-files';
-import { ReadResult, ReceiptReader, ReceiptReaderError } from './receipt-reader';
+import { ReadResult, ReceiptContext, ReceiptReader, ReceiptReaderError } from './receipt-reader';
 import { ReceiptsService } from './receipts.service';
 
 const jpeg = (n: number) => Buffer.from([0xff, 0xd8, 0xff, 0xe0, n]);
@@ -37,13 +37,25 @@ describe('sniffReceiptType', () => {
 
 class FakeReader extends ReceiptReader {
   readonly available = true;
-  results: (ReadResult | Error)[] = [];
-  async read() {
+  results: (ReadResult | Error | ((ctx: ReceiptContext) => Promise<ReadResult>))[] = [];
+  async read(_doc: unknown, ctx: ReceiptContext) {
     const next = this.results.shift()!;
     if (next instanceof Error) throw next;
-    return next;
+    return typeof next === 'function' ? next(ctx) : next;
   }
 }
+
+const line = (o: Partial<ReadResult['lines'][number]> = {}): ReadResult['lines'][number] => ({
+  date: null,
+  category: null,
+  amount: 10,
+  currency: null,
+  description: 'Taxi',
+  paidBy: 'self',
+  confidence: 'high',
+  duplicateOf: null,
+  ...o,
+});
 
 describe('ReceiptsService', () => {
   let db: MemoryDb;
@@ -89,8 +101,8 @@ describe('ReceiptsService', () => {
       {
         isReceipt: true,
         lines: [
-          { date: days[1]!, category: 'Food - Lunch', amount: 34.024, currency, description: 'Cafe lunch', paidBy: 'unknown', confidence: 'high' },
-          { date: '2001-01-01', category: null, amount: -12, currency: 'eur', description: 'Parking', paidBy: 'company', confidence: 'low' },
+          { date: days[1]!, category: 'Food - Lunch', amount: 34.024, currency, description: 'Cafe lunch', paidBy: 'unknown', confidence: 'high', duplicateOf: null },
+          { date: '2001-01-01', category: null, amount: -12, currency: 'eur', description: 'Parking', paidBy: 'company', confidence: 'low', duplicateOf: null },
         ],
       },
       { isReceipt: false, lines: [] },
@@ -107,6 +119,42 @@ describe('ReceiptsService', () => {
     expect(res.suggestions[1]!.warnings).toHaveLength(3);
     expect(res.skipped.map((s) => s.receiptId).sort()).toEqual([b!.id, c!.id].sort());
     expect(db.tables.ExpenseDetails.filter((l) => l.exd_ID === id)).toHaveLength(linesBefore);
+  });
+
+  it('searches unsaved lines and the person\'s nearby reports for duplicates', async () => {
+    const id = draftId();
+    const h = db.tables.ExpenseHeader.find((x) => x.exh_ID === id)!;
+    const days = weekDays(isoOf(h.exh_FromDate));
+    const taxi = db.tables.ExpenseCategories[0]!;
+    const otherId = Math.max(...db.tables.ExpenseHeader.map((x) => x.exh_ID)) + 1;
+    db.tables.ExpenseHeader.push({ ...h, exh_ID: otherId, exh_FromDate: new Date(h.exh_FromDate.getTime() - 7 * 86_400_000), exh_Status: 90 });
+    db.tables.ExpenseDetails.push({ exd_ID: otherId, exd_Date: new Date(`${days[0]}T00:00:00Z`), exh_ExpenseType: String(taxi.ctg_id), exh_Remiburse: 'Self', exh_Amount: 18.4, exd_Description: 'Cab' });
+    const [a] = await upload(id, jpeg(1));
+    let found: Awaited<ReturnType<ReceiptContext['findSimilar']>> = [];
+    reader.results = [
+      async (ctx) => {
+        found = await ctx.findSimilar({ date: days[1]!, amount: 18.4 });
+        return { isReceipt: true, lines: [line({ date: days[1]!, amount: 18.4, duplicateOf: 'Already on this report: Taxi' })] };
+      },
+    ];
+
+    const res = await service.read(user(), id, [a!.id], [{ date: days[2]!, categoryId: taxi.ctg_id, paidBy: 'self', amount: 18.4, description: 'Taxi home' }]);
+
+    expect(found.map((f) => f.where)).toEqual(['this report', expect.stringMatching(/^report for the week of .* \(Approved\)$/)]);
+    expect(found[0]).toMatchObject({ description: 'Taxi home', category: taxi.ctg_name, amount: 18.4 });
+    expect(res.suggestions[0]!.duplicate).toBe('Already on this report: Taxi');
+  });
+
+  it('flags a second receipt with the same date and amount in one read', async () => {
+    const id = draftId();
+    const day = weekDays(isoOf(db.tables.ExpenseHeader.find((x) => x.exh_ID === id)!.exh_FromDate))[1]!;
+    const [a, b] = await upload(id, jpeg(1), jpeg(2));
+    reader.results = [
+      { isReceipt: true, lines: [line({ date: day, amount: 25 })] },
+      { isReceipt: true, lines: [line({ date: day, amount: 25 })] },
+    ];
+    const res = await service.read(user(), id, [a!.id, b!.id]);
+    expect(res.suggestions.map((s) => s.duplicate)).toEqual([null, `Same date and amount as ${a!.fileName}.`]);
   });
 
   it('only lets the owner change receipts on an editable report', async () => {
