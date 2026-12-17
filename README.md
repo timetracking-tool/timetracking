@@ -20,9 +20,9 @@ On the sign-in page, pick a development persona:
 
 | Persona | Can do |
 |---|---|
-| Resource 1 | Log time, expenses and status reports on 5 projects |
-| Approver A | Everything above, plus approve timesheets and expenses, and status report lead |
-| Admin 1 | Admin pages: users, projects, expense categories, work items |
+| John Doe | Log time, expenses and status reports on 5 projects |
+| Joe Bloggs | Everything above, plus approve timesheets and expenses, and status report lead |
+| Erika Mustermann | Admin pages: users, projects, expense categories, work items |
 
 Sample data is relative to the current week and resets each time the API restarts.
 
@@ -108,7 +108,7 @@ Staff and contractors sign in with their company **Google Workspace** account. T
 
 Google sign-in stays off until all three are set. Users are added by an admin first, with their company email. With sample data, add yourself under Admin → Users to test.
 
-**Development personas** (Resource 1, Approver A, Admin 1) sign in without Google. They're disabled when `NODE_ENV=production`, where `SESSION_SECRET` is also required.
+**Development personas** (John Doe, Joe Bloggs, Erika Mustermann; fictional) sign in without Google. They're disabled when `NODE_ENV=production`, where `SESSION_SECRET` is also required.
 
 ## Configuration
 

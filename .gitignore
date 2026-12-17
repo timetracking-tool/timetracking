@@ -22,3 +22,6 @@ CLAUDE.md
 
 # Local uploads
 .data/
+
+# Local data exports (e.g. UserMaster_202612150811.sql): never commit
+db/*_[0-9]*.sql

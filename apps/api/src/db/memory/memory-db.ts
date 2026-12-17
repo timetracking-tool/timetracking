@@ -1,5 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import type { Database } from '../tables';
+import { setDevPersonas } from '../dev-personas';
+import { exportSeedConfig, seedFromExports } from './export-seed';
 import { seed } from './seed';
 
 type Tables = { [K in keyof Database]: Database[K][] };
@@ -11,7 +13,16 @@ export class MemoryDb {
   private readonly identities = new Map<string, number>();
 
   constructor() {
-    this.tables = seed(new Date());
+    // SEED_EXPORT_DIR: local table exports instead of the synthetic seed (never in tests or git).
+    const exports = exportSeedConfig();
+    if (exports) {
+      const loaded = seedFromExports(new Date(), exports);
+      this.tables = loaded.tables;
+      setDevPersonas(loaded.personas);
+      new Logger('MemoryDb').log(`Loaded ${loaded.tables.UserMaster.length} users and ${loaded.tables.ProjectMaster.length} projects from ${exports.dir}`);
+    } else {
+      this.tables = seed(new Date());
+    }
     // Start each IDENTITY column after the highest seeded value.
     this.initIdentity('tsh_ID', this.tables.TimeSheetHeader.map((r) => r.tsh_ID));
     this.initIdentity('tsd_LineNo', this.tables.TimeSheetDetails.map((r) => r.tsd_LineNo));

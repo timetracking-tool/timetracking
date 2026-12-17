@@ -5,15 +5,9 @@ import { Public } from '../../common/auth/decorators';
 import { GOOGLE_STATE_COOKIE, isProduction, issueSession, parseCookies, SESSION_COOKIE, sessionHours, sign, unsign } from '../../common/auth/session';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe';
 import type { UserMaster } from '../../db/tables';
+import { devPersonas } from '../../db/dev-personas';
 import { UsersRepository } from '../../db/repositories';
 import { authorizeUrl, exchangeCode, googleConfig, GoogleSignInError, newPendingSignIn, PendingSignIn, verifiedEmail } from './google';
-
-/** Synthetic personas for local sign-in. */
-const PERSONAS: DevPersona[] = [
-  { userId: 'res01', name: 'Resource 1', role: 'Resource' },
-  { userId: 'apprA', name: 'Approver A', role: 'Approver and SR lead' },
-  { userId: 'admin1', name: 'Admin 1', role: 'Administrator' },
-];
 
 const GOOGLE_PATH = '/api/auth/google';
 const cookieBase = (): CookieOptions => ({ httpOnly: true, sameSite: 'lax', secure: isProduction() });
@@ -84,7 +78,7 @@ export class AuthController {
   @Get('dev-users')
   devUsers(): DevPersona[] {
     this.assertDev();
-    return PERSONAS;
+    return devPersonas();
   }
 
   @Public()

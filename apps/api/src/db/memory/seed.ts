@@ -1,5 +1,6 @@
-import { addDays, parseIso, todayIso, weekStartOf } from '@timetrax/shared';
-import type { Database, ExpenseHeader, TimeSheetHeader } from '../tables';
+import { addDays } from '@timetrax/shared';
+import type { Database } from '../tables';
+import { addReferenceData, CellSeed, createWriters, emptyTables, Tables } from './seed-writers';
 
 /**
  * Synthetic seed data: no real people, customers, rates or amounts.
@@ -7,34 +8,11 @@ import type { Database, ExpenseHeader, TimeSheetHeader } from '../tables';
  * an overdue week, items waiting for approval and some history.
  */
 
-type Tables = { [K in keyof Database]: Database[K][] };
-
-type CellSeed = [task: string, day: number, billable: number, nonBillable: number, bDesc?: string, nDesc?: string];
-
 export function seed(now: Date): Tables {
-  const t: Tables = {
-    UserMaster: [],
-    CustomerMaster: [],
-    ProjectMaster: [],
-    ProjectResources: [],
-    ProjectTasks: [],
-    RouteApproval: [],
-    RouteLog: [],
-    TimeSheetHeader: [],
-    TimeSheetDetails: [],
-    TimesheetHrsDescription: [],
-    ExpenseHeader: [],
-    ExpenseDetails: [],
-    ExpenseReceipts: [],
-    ExpenseCategories: [],
-    CurrencyMaster: [],
-    StatusReport: [],
-  };
+  const t = emptyTables();
 
-  const thisWeek = weekStartOf(todayIso(now));
-  const week = (offset: number) => addDays(thisWeek, offset * 7);
-  const d = (iso: string) => parseIso(iso);
-  const at = (iso: string, hour: number) => new Date(parseIso(iso).getTime() + hour * 3_600_000);
+  addReferenceData(t);
+  const { thisWeek, week, d, route, timesheet, expense } = createWriters(t, now);
 
   // Users
   const user = (
@@ -47,7 +25,8 @@ export function seed(now: Date): Tables {
       usr_ID: id,
       usr_Password: '',
       usr_Name: name,
-      usr_Email: `${id}@example.com`,
+      // Fictional people; addresses on the reserved example.com domain.
+      usr_Email: `${name.toLowerCase().replace(' ', '.')}@example.com`,
       usr_Type: type,
       usr_Status: 'Active',
       usr_datecreated: d('2020-01-06'),
@@ -64,19 +43,19 @@ export function seed(now: Date): Tables {
       usr_COEManagerID: null,
       ...extra,
     });
-  user('res01', 'Resource 1', 'Resource');
-  user('res02', 'Resource 2', 'Resource');
-  user('res03', 'Resource 3', 'Resource', { usr_EmpCont: 'Contractor', usr_ContractingCompany: 'Vendor Co' });
-  user('res04', 'Resource 4', 'Resource', { usr_MgrId: 'apprB' });
-  user('apprA', 'Approver A', 'Resource', { usr_SRLeadFlag: 'Y', usr_MgrId: null });
-  user('apprB', 'Approver B', 'Resource', { usr_MgrId: null });
-  user('apprC', 'Approver C', 'Resource', { usr_MgrId: null });
-  user('apprD', 'Approver D', 'Administrator', {
+  user('res01', 'John Doe', 'Resource');
+  user('res02', 'Jane Doe', 'Resource');
+  user('res03', 'Richard Roe', 'Resource', { usr_EmpCont: 'Contractor', usr_ContractingCompany: 'Vendor Co' });
+  user('res04', 'Mary Major', 'Resource', { usr_MgrId: 'apprB' });
+  user('apprA', 'Joe Bloggs', 'Resource', { usr_SRLeadFlag: 'Y', usr_MgrId: null });
+  user('apprB', 'Jane Roe', 'Resource', { usr_MgrId: null });
+  user('apprC', 'Joe Public', 'Resource', { usr_MgrId: null });
+  user('apprD', 'Fred Nurk', 'Administrator', {
     usr_Status: 'Inactive',
     usr_InactiveDate: d(week(-8)),
     usr_MgrId: null,
   });
-  user('admin1', 'Admin 1', 'Administrator', { usr_MgrId: null });
+  user('admin1', 'Erika Mustermann', 'Administrator', { usr_MgrId: null });
 
   // Customers
   const customers = ['Acme Water', 'Globex Health', 'Initech', 'Hooli Labs', 'Internal'];
@@ -137,18 +116,6 @@ export function seed(now: Date): Tables {
   project(106, 3, 'Data migration', {}, ['Mapping', 'Load runs']);
   project(107, 2, 'Phase 1', { active: false, end: '2025-06-30' }, ['Discovery']);
 
-  let routeId = 0;
-  const route = (projectId: number, type: 'T' | 'E', approvers: string[]) =>
-    t.RouteApproval.push({
-      rta_RouteId: ++routeId,
-      rta_ProjectId: projectId,
-      rta_ApprovalType: type,
-      rta_Route1: approvers[0] ?? null,
-      rta_Route2: approvers[1] ?? null,
-      rta_Route3: approvers[2] ?? null,
-      rta_Route4: approvers[3] ?? null,
-      rta_Route5: approvers[4] ?? null,
-    });
   route(101, 'T', ['apprA', 'apprB']);
   route(101, 'E', ['apprA']);
   route(102, 'T', ['apprB']);
@@ -184,86 +151,13 @@ export function seed(now: Date): Tables {
   assign('apprA', 103);
   assign('apprB', 105);
 
-  // Timesheets
-  const taskId = (projectId: number, name: string) =>
-    t.ProjectTasks.find((x) => x.task_projectid === projectId && x.task_name === name)!.task_id;
-  const routeOf = (projectId: number, type: string) =>
-    t.RouteApproval.find((r) => r.rta_ProjectId === projectId && r.rta_ApprovalType === type);
-
-  let tshId = 0;
-  let lineNo = 0;
-  let thdId = 0;
-
-  const timesheet = (
-    resourceId: string,
-    projectId: number,
-    weekOffset: number,
-    status: number,
-    cells: CellSeed[],
-    opts: { next?: string | null; reject?: string; paid?: boolean; log?: [string | null, number, number][] } = {},
-  ): TimeSheetHeader => {
-    const start = week(weekOffset);
-    const end = addDays(start, 6);
-    const id = ++tshId;
-    let total = 0;
-    for (const [task, day, b, n, bDesc, nDesc] of cells) {
-      const line = ++lineNo;
-      t.TimeSheetDetails.push({ tsd_ID: id, tsd_LineNo: line, tsd_date: d(addDays(start, day)), tsd_taskID: taskId(projectId, task) });
-      if (b || bDesc) t.TimesheetHrsDescription.push({ thd_ID: ++thdId, thd_Line: line, thd_Type: 'B', thd_Hours: b, thd_Description: bDesc ?? '' });
-      if (n || nDesc) t.TimesheetHrsDescription.push({ thd_ID: ++thdId, thd_Line: line, thd_Type: 'N', thd_Hours: n, thd_Description: nDesc ?? '' });
-      total += b + n;
-    }
-    const submitted = status >= 15 && status !== 10;
-    const r = submitted ? routeOf(projectId, 'T') : undefined;
-    const header: TimeSheetHeader = {
-      tsh_ID: id,
-      tsh_ProjectID: projectId,
-      tsh_ResourceID: resourceId,
-      tsh_StartWeekDate: d(start),
-      tsh_EndWeekDate: d(end),
-      tsh_DueDate: d(end),
-      tsh_TotalHrs: total,
-      tsh_ApprovingRouteID: r?.rta_RouteId ?? null,
-      tsh_SubmittedDate: submitted ? at(addDays(end, 1), 9) : null,
-      tsh_Status: status,
-      tsh_ApprovedBy: status === 90 ? (r?.rta_Route2 ?? r?.rta_Route1 ?? null) : null,
-      tsh_StatusDate: at(addDays(end, 1), 9),
-      tsh_NextApproval: opts.next ?? null,
-      tsh_ExpenseID: null,
-      tsh_ExpenseFlag: 'No',
-      tsh_Route1: r?.rta_Route1 ?? null,
-      tsh_Route2: r?.rta_Route2 ?? null,
-      tsh_Route3: r?.rta_Route3 ?? null,
-      tsh_Route4: r?.rta_Route4 ?? null,
-      tsh_Route5: r?.rta_Route5 ?? null,
-      tsh_RejectComments: opts.reject ?? null,
-      tsh_Paid: opts.paid ? 'Yes' : 'N',
-      tsh_TimeSheet_PaidDate: opts.paid ? d(addDays(end, 18)) : null,
-    };
-    t.TimeSheetHeader.push(header);
-    // Route log: [approver, fromStatus, toStatus], one day apart after submit.
-    (opts.log ?? (submitted ? defaultLog(r?.rta_Route1 ?? null, r?.rta_Route2 ?? null, status) : [])).forEach(
-      ([approver, from, to], i) =>
-        t.RouteLog.push({
-          rtl_RouteId: String(r?.rta_RouteId ?? 0),
-          rtl_RouteNo: i + 1,
-          rtl_Date: at(addDays(end, 1 + i), 9 + i * 3),
-          rtl_FromStatus: from,
-          rtl_ToStatus: to,
-          rtl_ApproverId: approver,
-          rtl_ApprovalId: id,
-          rtl_ApprovalType: 'T',
-        }),
-    );
-    return header;
-  };
 
   // A full Mon–Fri week on one task, with descriptions.
   const fullWeek = (task: string, perDay: number, desc: string[]): CellSeed[] =>
     [0, 1, 2, 3, 4].map((day) => [task, day, perDay, 0, desc[day % desc.length]] as CellSeed);
   const internalWeek: CellSeed[] = [0, 1, 2, 3].map((day) => ['Meetings / Scrum', day, 0, 2, undefined, 'Stand-up and sprint planning']);
 
-  // Resource 1: current week (draft, Monday only so far)
+  // John Doe (res01): current week (draft, Monday only so far)
   timesheet('res01', 101, 0, 10, [
     ['Integration build', 0, 6, 0, 'Mapped invoice fields for the sync job'],
     ['Testing', 0, 0, 0.5, '', 'Test environment down; waited for a restore'],
@@ -313,107 +207,7 @@ export function seed(now: Date): Tables {
   timesheet('res03', 102, -1, 20, fullWeek('Requirements', 8, ['Requirements interviews']), { next: 'apprB' });
   timesheet('apprA', 103, -1, 20, [['Support tickets', 2, 3, 0, 'Escalation call']], { next: 'apprA' });
 
-  // Expenses
-  const categories: [string, string, string][] = [
-    ['Air ticket', 'C', 'Travel'],
-    ['Car rental', 'S', 'Travel'],
-    ['Hotel', 'S', 'Travel'],
-    ['Mileage', 'S', 'Travel'],
-    ['Food - Breakfast', 'S', 'Meals'],
-    ['Food - Lunch', 'S', 'Meals'],
-    ['Food - Dinner', 'S', 'Meals'],
-    ['Phone and internet', 'S', 'Office'],
-    ['Other', 'S', 'Other'],
-  ];
-  categories.forEach(([name, paidBy, group], i) =>
-    t.ExpenseCategories.push({ ctg_id: i + 1, ctg_name: name, ctg_PaidBy: paidBy, ctg_AccCode: `${group}:${name}:6000`, ctg_group: group }),
-  );
-  const cat = (name: string) => t.ExpenseCategories.find((c) => c.ctg_name === name)!.ctg_id;
 
-  [
-    ['USD', 'US Dollar', 'Y'],
-    ['EUR', 'Euro', 'N'],
-    ['GBP', 'Pound Sterling', 'N'],
-    ['CAD', 'Canadian Dollar', 'N'],
-    ['INR', 'Indian Rupee', 'N'],
-  ].forEach(([code, description, base]) =>
-    t.CurrencyMaster.push({ curr_Code: code!, curr_Description: description!, curr_BaseFlag: base! }),
-  );
-
-  let exhId = 0;
-  const expense = (
-    resourceId: string,
-    projectId: number,
-    weekOffset: number,
-    status: number,
-    description: string,
-    currency: string,
-    rate: number | null,
-    lines: [day: number, category: string, paidBy: 'Self' | 'Company', amount: number, desc?: string][],
-    opts: { next?: string; reject?: string; log?: [string | null, number, number][] } = {},
-  ): ExpenseHeader => {
-    const start = week(weekOffset);
-    const end = addDays(start, 6);
-    const id = ++exhId;
-    const total = lines.reduce((s, l) => s + l[3], 0);
-    lines.forEach(([day, category, paidBy, amount, desc]) =>
-      t.ExpenseDetails.push({
-        exd_ID: id,
-        exd_Date: d(addDays(start, day)),
-        exh_ExpenseType: String(cat(category)),
-        exh_Remiburse: paidBy,
-        exh_Amount: amount,
-        exd_Description: desc ?? '',
-      }),
-    );
-    const submitted = status !== 10;
-    const r = submitted ? routeOf(projectId, 'E') : undefined;
-    const header: ExpenseHeader = {
-      exh_ID: id,
-      exh_Description: description,
-      exh_Currency: currency,
-      exh_ProjectID: projectId,
-      exh_ResourceID: resourceId,
-      exh_FromDate: d(start),
-      exh_ToDate: d(end),
-      exh_DueDate: d(end),
-      exh_RouteID: r?.rta_RouteId ?? null,
-      exh_TotalAmount: round2(total),
-      exh_SubmittedDate: submitted ? at(addDays(end, 1), 10) : null,
-      exh_Status: status,
-      exh_ApprovedBy: status === 90 ? (r?.rta_Route1 ?? null) : null,
-      exh_StatusDate: at(addDays(end, 1), 10),
-      exh_NextApproval: opts.next ?? null,
-      exh_Route1: r?.rta_Route1 ?? null,
-      exh_Route2: r?.rta_Route2 ?? null,
-      exh_Route3: r?.rta_Route3 ?? null,
-      exh_Route4: r?.rta_Route4 ?? null,
-      exh_Route5: r?.rta_Route5 ?? null,
-      exh_RejectComments: opts.reject ?? null,
-      exh_ConversionRate: rate,
-      exh_ConvertedAmount: round2(rate ? total / rate : total),
-      exh_InvoiceNo: '',
-      exh_paid: 'N',
-      exh_approvedDate: status === 90 ? at(addDays(end, 3), 15) : null,
-      exh_rejectedDate: status === 15 ? at(addDays(end, 2), 11) : null,
-      exh_resubmittedDate: null,
-      exh_googledrivelink: null,
-    };
-    t.ExpenseHeader.push(header);
-    (opts.log ?? []).forEach(([approver, from, to], i) =>
-      t.RouteLog.push({
-        rtl_RouteId: String(r?.rta_RouteId ?? 0),
-        rtl_RouteNo: i + 1,
-        rtl_Date: at(addDays(end, 1 + i), 10 + i * 3),
-        rtl_FromStatus: from,
-        rtl_ToStatus: to,
-        rtl_ApproverId: approver,
-        rtl_ApprovalId: id,
-        rtl_ApprovalType: 'E',
-      }),
-    );
-    return header;
-  };
 
   expense('res01', 101, 0, 10, 'Site visit, Dec', 'USD', null, [[0, 'Hotel', 'Self', 180]]);
   expense('res01', 101, -1, 20, 'Customer workshop travel', 'EUR', 0.92, [
@@ -450,12 +244,3 @@ export function seed(now: Date): Tables {
   return t;
 }
 
-function defaultLog(first: string | null, _second: string | null, status: number): [string | null, number, number][] {
-  const log: [string | null, number, number][] = [[null, 10, 20]];
-  if (status === 15) log.push([first, 20, 15]);
-  return log;
-}
-
-function round2(v: number): number {
-  return Math.round(v * 100) / 100;
-}

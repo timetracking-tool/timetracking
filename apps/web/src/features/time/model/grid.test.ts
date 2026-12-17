@@ -29,7 +29,7 @@ const project = (id: number, cells: Cell[], overrides: Partial<ProjectWeek> = {}
   status: { status: 'draft', code: 10, paid: false, step: null, steps: 1, nextApprover: null },
   dueDate: '2026-12-13',
   rejectComments: null,
-  route: [{ id: 'apprA', name: 'Approver A' }],
+  route: [{ id: 'apprA', name: 'Joe Bloggs' }],
   tasks: [
     { taskId: 1, name: 'Build', description: null, isLeave: false },
     { taskId: 2, name: 'Holiday', description: null, isLeave: true },
