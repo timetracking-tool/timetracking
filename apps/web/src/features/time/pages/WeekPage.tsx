@@ -225,11 +225,11 @@ function PhoneWeek({ view, editor, weekStart, setTarget, openCopy, goSubmit, sub
         <DayList projects={view.projects} date={day} weekStart={weekStart} onOpen={setTarget} />
       )}
       {canAdd && (
-        <Group grow mt="md">
-          <Button leftSection={<IconPlus size={18} />} size="md" onClick={() => setTarget({ date: day })}>
+        <Group grow mt="md" gap="xs">
+          <Button leftSection={<IconPlus size={18} />} size="md" px="xs" onClick={() => setTarget({ date: day })}>
             Add time
           </Button>
-          <Button variant="default" size="md" component={Link} to={`/time/${weekStart}/projects?day=${day}`}>
+          <Button variant="default" size="md" px="xs" component={Link} to={`/time/${weekStart}/projects?day=${day}`}>
             Multiple projects
           </Button>
         </Group>

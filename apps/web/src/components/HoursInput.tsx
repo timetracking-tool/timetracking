@@ -5,6 +5,8 @@ interface Props {
   value: number;
   onChange: (v: number) => void;
   label?: string;
+  /** Accessible name when the visible heading sits outside the input. */
+  ariaLabel?: string;
   error?: string;
   disabled?: boolean;
   steppers?: boolean;
@@ -14,7 +16,7 @@ interface Props {
 const clamp = (v: number) => Math.min(24, Math.max(0, Math.round(v * 100) / 100));
 
 /** Decimal hours 0–24 with the phone's decimal keypad (inputmode="decimal"). */
-export function HoursInput({ value, onChange, label, error, disabled, steppers = true, autoFocus }: Props) {
+export function HoursInput({ value, onChange, label, ariaLabel, error, disabled, steppers = true, autoFocus }: Props) {
   return (
     <Group gap={6} align="flex-end" wrap="nowrap">
       {steppers && (
@@ -37,6 +39,7 @@ export function HoursInput({ value, onChange, label, error, disabled, steppers =
         error={error}
         disabled={disabled}
         autoFocus={autoFocus}
+        aria-label={label ? undefined : ariaLabel}
         styles={{ input: { textAlign: 'center', fontWeight: 600, fontVariantNumeric: 'tabular-nums' } }}
       />
       {steppers && (

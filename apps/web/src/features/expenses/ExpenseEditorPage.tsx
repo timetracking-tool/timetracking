@@ -72,6 +72,7 @@ function Editor({ report }: { report: ExpenseReport }) {
   const [dirty, setDirty] = useState(false);
   const [lineSheet, setLineSheet] = useState<{ index: number | null } | null>(null);
   const [submitOpen, setSubmitOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [fillOpen, setFillOpen] = useState(false);
   const [readIds, setReadIds] = useState<Set<number>>(() => new Set());
   const catName = (id: number) => categories.data?.find((c) => c.id === id)?.name ?? '…';
@@ -304,7 +305,7 @@ function Editor({ report }: { report: ExpenseReport }) {
             {editable && (
               <Group justify="space-between">
                 {report.allowedActions.includes('delete') ? (
-                  <Button variant="subtle" color="red" onClick={() => remove.mutate()} loading={remove.isPending}>
+                  <Button variant="subtle" color="red" onClick={() => setDeleteOpen(true)}>
                     Delete draft
                   </Button>
                 ) : (
@@ -386,6 +387,22 @@ function Editor({ report }: { report: ExpenseReport }) {
             </Button>
             <Button onClick={() => submit.mutate()} loading={submit.isPending} disabled={!report.route.length}>
               Submit report
+            </Button>
+          </Group>
+        </Stack>
+      </ResponsiveSheet>
+
+      <ResponsiveSheet opened={deleteOpen} onClose={() => setDeleteOpen(false)} title="Delete this draft?" size="md">
+        <Stack>
+          <Text size="sm">
+            {draft.lines.length} {draft.lines.length === 1 ? 'line' : 'lines'} and {report.receipts.length} {report.receipts.length === 1 ? 'receipt' : 'receipts'} are removed. This can't be undone.
+          </Text>
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => setDeleteOpen(false)}>
+              Cancel
+            </Button>
+            <Button color="red" onClick={() => remove.mutate()} loading={remove.isPending}>
+              Delete draft
             </Button>
           </Group>
         </Stack>

@@ -112,6 +112,7 @@ export function EntryEditor({ view, target, onApply, onClose }: Props) {
               onChange={(h) => setValue((v) => (leave ? { ...v, nonBillable: h, billable: 0 } : { ...v, billable: h }))}
               disabled={readOnly}
               autoFocus
+              ariaLabel={leave ? 'Hours' : 'Billable hours'}
             />
             <HoursQuickPick
               value={leave ? value.nonBillable : value.billable}
@@ -155,7 +156,7 @@ export function EntryEditor({ view, target, onApply, onClose }: Props) {
                 <Text size="sm" fw={600}>
                   Non-billable hours
                 </Text>
-                <HoursInput value={value.nonBillable} onChange={(h) => setValue((v) => ({ ...v, nonBillable: h }))} disabled={readOnly} />
+                <HoursInput value={value.nonBillable} onChange={(h) => setValue((v) => ({ ...v, nonBillable: h }))} disabled={readOnly} ariaLabel="Non-billable hours" />
                 <Textarea
                   label="Non-billable description"
                   value={value.nonBillableDescription}

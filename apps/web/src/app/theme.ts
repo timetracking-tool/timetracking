@@ -62,7 +62,8 @@ export const theme = createTheme({
     Card: { defaultProps: { radius: 'lg', withBorder: true, padding: 'lg', shadow: 'xs' } },
     Paper: { defaultProps: { radius: 'lg' } },
     Button: { defaultProps: { radius: 'md' } },
-    Badge: { defaultProps: { radius: 'xl', variant: 'light' } },
+    // Badges never truncate: the text beside them gives way instead.
+    Badge: { defaultProps: { radius: 'xl', variant: 'light' }, styles: { root: { flexShrink: 0, minWidth: 'max-content' }, label: { overflow: 'visible' } } },
     Modal: { defaultProps: { radius: 'lg', centered: true } },
   },
 });
