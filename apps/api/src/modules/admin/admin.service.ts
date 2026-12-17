@@ -81,16 +81,18 @@ export class AdminService {
       (u) => u.usr_Type === 'Resource' && !assignments.some((a) => a.res_ResourceId === u.usr_ID && covers(a.res_FromDate, a.res_ToDate, today, today)),
     ).length;
 
-    const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+    const waitingWeek = pendingDocs.filter((d) => d > 7 && d <= 90).length;
+    const waitingMonths = pendingDocs.filter((d) => d > 90).length;
+    // Every tile is returned, zeros included, so the page shows what's clear as well.
     const todos: AdminTodo[] = [
-      { group: 'fixNow', count: missingLastWeek, text: `${plural(missingLastWeek, "person hasn't", "people haven't")} sent last week's timesheet`, action: 'See who', link: '/admin/work-items?status=draft' },
-      { group: 'fixNow', count: pendingDocs.filter((d) => d > 7 && d <= 90).length, text: `${plural(pendingDocs.filter((d) => d > 7 && d <= 90).length, 'approval has', 'approvals have')} waited more than a week`, action: 'See who', link: '/admin/work-items?status=pending' },
-      { group: 'fixNow', count: noApprover, text: `${plural(noApprover, 'active project has', 'active projects have')} no approver`, action: 'Set approvers', link: '/admin/projects?attention=1' },
-      { group: 'fixNow', count: pendingDocs.filter((d) => d > 90).length, text: `${plural(pendingDocs.filter((d) => d > 90).length, 'item has', 'items have')} been pending for over 3 months`, action: 'Review', link: '/admin/work-items?status=pending' },
-      { group: 'comingUp', count: ending, text: `${plural(ending, 'project assignment ends', 'project assignments end')} in the next 2 weeks`, action: 'Review', link: '/admin/projects' },
-      { group: 'comingUp', count: unassigned, text: `${plural(unassigned, "person can't", "people can't")} log time yet`, action: 'Assign', link: '/admin/users?unassigned=1' },
+      { group: 'fixNow', title: 'Missing timesheets', detail: "Last week's, not sent", count: missingLastWeek, action: 'See who', link: '/admin/work-items?status=draft' },
+      { group: 'fixNow', title: 'Overdue approvals', detail: 'Waiting more than a week', count: waitingWeek, action: 'See who', link: '/admin/work-items?status=pending' },
+      { group: 'fixNow', title: 'Projects without approvers', detail: 'Active projects', count: noApprover, action: 'Set approvers', link: '/admin/projects?attention=1' },
+      { group: 'fixNow', title: 'Old pending items', detail: 'Waiting more than 3 months', count: waitingMonths, action: 'Review', link: '/admin/work-items?status=pending' },
+      { group: 'comingUp', title: 'Assignments ending', detail: 'In the next 2 weeks', count: ending, action: 'Review', link: '/admin/projects' },
+      { group: 'comingUp', title: 'People without projects', detail: "Can't log time yet", count: unassigned, action: 'Assign', link: '/admin/users?unassigned=1' },
     ];
-    return { todos: todos.filter((t) => t.count > 0) };
+    return { todos };
   }
 
   async listUsers(): Promise<AdminUser[]> {

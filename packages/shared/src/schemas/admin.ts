@@ -3,7 +3,10 @@ import { isoDate } from './common';
 
 export const adminTodo = z.object({
   group: z.enum(['fixNow', 'comingUp']),
-  text: z.string(),
+  /** Tile heading: what's inside, e.g. "Missing timesheets". */
+  title: z.string(),
+  /** One line under the total, e.g. "Last week, not sent". */
+  detail: z.string(),
   count: z.number(),
   action: z.string(),
   link: z.string(),
