@@ -15,7 +15,8 @@ import { CellPanel } from '../components/CellPanel';
 import { EntrySheet, EntryTarget } from '../components/EntryEditor';
 import { DayTotalsCard, GridArea, GridHandlers, ProjectCard } from '../components/ProjectGrid';
 import { cellTotal, dayTotals, getCell, isEditable, projectTotal, rowTotal, setCell, typedHoursPatch, weekTotals } from '../model/grid';
-import { useWeekEditor, WeekEditor } from '../useWeekEditor';
+import { WeekConflicts } from '../components/WeekConflicts';
+import { notSavedYet, useWeekEditor, WeekEditor } from '../useWeekEditor';
 import { applyEntry } from './WeekPage';
 
 const FOLD_AFTER = 5;
@@ -36,7 +37,7 @@ function MultiEntry({ weekStart }: { weekStart: string }) {
   const ids = (params.get('projects') ?? '').split(',').map(Number).filter(Boolean);
   const { view, query } = editor;
 
-  if (query.isPending) return <LoadingState rows={5} />;
+  if (query.isPending || !editor.ready) return <LoadingState rows={5} />;
   if (query.isError || !view) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
 
   const picked = view.projects.filter((p) => ids.includes(p.projectId));
@@ -44,7 +45,7 @@ function MultiEntry({ weekStart }: { weekStart: string }) {
   const others = view.projects.filter((p) => !ids.includes(p.projectId));
 
   const goSubmit = async () => {
-    await editor.flush();
+    if (!(await editor.flush())) return notSavedYet();
     const withHours = picked.filter((p) => isEditable(p) && projectTotal(p.cells) > 0).map((p) => p.projectId);
     navigate(`/time/${weekStart}/submit${withHours.length ? `?projects=${withHours.join(',')}` : ''}`);
   };
@@ -55,6 +56,7 @@ function MultiEntry({ weekStart }: { weekStart: string }) {
 
   return (
     <>
+      <WeekConflicts editor={editor} />
       {phone ? <PhoneEntry {...props} /> : <DesktopEntry {...props} />}
       <EntrySheet view={view} target={target} onApply={applyEntry(editor)} onClose={() => setTarget(null)} />
     </>

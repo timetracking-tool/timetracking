@@ -3,6 +3,7 @@ import type { Cell, ProjectWeek, WeekView } from '@timetrax/shared';
 import { weekDays } from '@timetrax/shared';
 import {
   copyInto,
+  dayDifferences,
   dayTotals,
   getCell,
   overLimitDays,
@@ -26,6 +27,7 @@ const project = (id: number, cells: Cell[], overrides: Partial<ProjectWeek> = {}
   projectName: `Project ${id}`,
   customerName: 'Acme Water',
   timesheetId: 1,
+  version: 'v1',
   status: { status: 'draft', code: 10, paid: false, step: null, steps: 1, nextApprover: null },
   dueDate: '2026-12-13',
   rejectComments: null,
@@ -116,5 +118,26 @@ describe('copyInto', () => {
     const result = copyInto(target, source, (d) => d.replace('-07', '-14').replace('-08', '-15'));
     expect(getCell(result, 1, '2026-12-14').billable).toBe(3);
     expect(getCell(result, 1, '2026-12-15')).toMatchObject({ billable: 6, billableDescription: 'B' });
+  });
+});
+
+describe('dayDifferences', () => {
+  const days = ['2026-12-07', '2026-12-08', '2026-12-09'];
+
+  it('lists only the days that differ, with both totals', () => {
+    const mine = [cell(1, '2026-12-07', 8), cell(1, '2026-12-08', 4)];
+    const theirs = [cell(1, '2026-12-07', 8), cell(1, '2026-12-08', 6), cell(1, '2026-12-09', 2)];
+    expect(dayDifferences(mine, theirs, days)).toEqual([
+      { date: '2026-12-08', mine: 4, theirs: 6, detailsDiffer: false },
+      { date: '2026-12-09', mine: 0, theirs: 2, detailsDiffer: false },
+    ]);
+  });
+
+  it('flags same hours with a different description, and ignores empty cells and order', () => {
+    expect(dayDifferences([cell(1, '2026-12-07', 8, 0, 'Design')], [cell(1, '2026-12-07', 8, 0, 'Review')], days)).toEqual([
+      { date: '2026-12-07', mine: 8, theirs: 8, detailsDiffer: true },
+    ]);
+    const a = [cell(1, '2026-12-07', 2), cell(2, '2026-12-07', 0, 3)];
+    expect(dayDifferences([...a].reverse(), [...a, cell(1, '2026-12-08', 0)], days)).toEqual([]);
   });
 });

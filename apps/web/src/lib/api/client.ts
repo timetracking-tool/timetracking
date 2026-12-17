@@ -1,3 +1,4 @@
+import type { SaveConflict } from '@timetrax/shared';
 import type { ZodType } from 'zod';
 import { notifyUnauthorized } from '../auth-events';
 
@@ -10,6 +11,8 @@ export class ApiError extends Error {
     readonly status: number,
     message: string,
     readonly fieldErrors: { path: string; message: string }[] = [],
+    /** 409 from a timesheet save: which projects conflict and why. */
+    readonly conflicts: SaveConflict[] = [],
   ) {
     super(message);
   }
@@ -46,8 +49,12 @@ async function send(path: string, method: string, body: unknown, accept: string)
 
   if (res.status === 401) notifyUnauthorized();
   if (!res.ok) {
-    const problem = (await res.json().catch(() => ({}))) as { title?: string; errors?: { path: string; message: string }[] };
-    throw new ApiError(kindOf(res.status), res.status, problem.title ?? 'Something went wrong. Try again.', problem.errors);
+    const problem = (await res.json().catch(() => ({}))) as {
+      title?: string;
+      errors?: { path: string; message: string }[];
+      conflicts?: SaveConflict[];
+    };
+    throw new ApiError(kindOf(res.status), res.status, problem.title ?? 'Something went wrong. Try again.', problem.errors ?? [], problem.conflicts ?? []);
   }
   return res;
 }

@@ -4,6 +4,8 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import { api, ApiError } from './api/client';
 import { keys } from './api/keys';
 import { onUnauthorized } from './auth-events';
+import { resetWeekSync } from './offline/drafts';
+import { clearOffline } from './offline/store';
 
 interface Session {
   signedIn: boolean;
@@ -32,7 +34,8 @@ async function fetchMe(): Promise<Me | null> {
 export function SessionProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [signOutReason, setSignOutReason] = useState<string>();
-  const meQuery = useQuery({ queryKey: keys.me, queryFn: fetchMe, staleTime: 5 * 60_000, retry: false });
+  // Runs offline too: with nothing cached, the person sees the sign-in page's offline note.
+  const meQuery = useQuery({ queryKey: keys.me, queryFn: fetchMe, staleTime: 5 * 60_000, retry: false, networkMode: 'always' });
   const signedIn = !!meQuery.data;
   const signedInRef = useRef(signedIn);
   signedInRef.current = signedIn;
@@ -78,6 +81,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await api('/auth/sign-out', { method: 'POST' }).catch(() => undefined);
+    // Drafts, queued receipts and the cached data leave the device with the person.
+    await clearOffline().catch(() => undefined);
+    resetWeekSync();
     setSignOutReason(undefined);
     clearSession();
   }, [clearSession]);

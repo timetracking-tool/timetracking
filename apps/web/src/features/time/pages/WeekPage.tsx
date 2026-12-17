@@ -33,7 +33,8 @@ import { DayList } from '../components/DayList';
 import { EntrySheet, EntryTarget } from '../components/EntryEditor';
 import { DayTotalsCard, GridArea, GridHandlers, ProjectCard } from '../components/ProjectGrid';
 import { copyInto, dayTotals, isEditable, setCell, submittable, typedHoursPatch, weekTotals } from '../model/grid';
-import { fetchWeek, useWeekEditor, WeekEditor } from '../useWeekEditor';
+import { WeekConflicts } from '../components/WeekConflicts';
+import { fetchWeek, notSavedYet, useWeekEditor, WeekEditor } from '../useWeekEditor';
 
 export function CurrentWeekRedirect() {
   return <Navigate to={`/time/${weekStartOf(todayIso())}`} replace />;
@@ -64,18 +65,19 @@ function WeekScreen({ weekStart }: { weekStart: string }) {
   const navigate = useNavigate();
   const { view, query } = editor;
 
-  if (query.isPending) return <LoadingState rows={5} />;
+  if (query.isPending || !editor.ready) return <LoadingState rows={5} />;
   if (query.isError || !view) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
 
   const toSubmit = submittable(view);
   const goSubmit = async () => {
-    await editor.flush();
+    if (!(await editor.flush())) return notSavedYet();
     navigate(`/time/${weekStart}/submit`);
   };
   const shared = { view, editor, weekStart, setTarget, openCopy: () => setCopyOpen(true), goSubmit, submitCount: toSubmit.length };
 
   return (
     <>
+      <WeekConflicts editor={editor} />
       {phone ? <PhoneWeek {...shared} /> : <DesktopWeek {...shared} />}
       <EntrySheet view={view} target={target} onApply={applyEntry(editor)} onClose={() => setTarget(null)} />
       <CopyLastWeekSheet opened={copyOpen} onClose={() => setCopyOpen(false)} view={view} editor={editor} />

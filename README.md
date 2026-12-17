@@ -117,10 +117,15 @@ The web app is a PWA, built with `vite-plugin-pwa` (config in `apps/web/vite.con
 | Part | Behaviour |
 |---|---|
 | Manifest | "Timetrax", standalone, theme `#35526C`. Icons in `apps/web/public/` (192, 512, maskable 512, Apple 180), generated from `favicon.svg` with `@vite-pwa/assets-generator`. |
-| Service worker | Precaches the app shell (HTML, JS, CSS, icons, Latin fonts), so the app opens offline. `/api` is never cached. Off in `npm run dev`: run `npm run build`, then `npx vite preview` in `apps/web` to try it (port 4173, `/api` proxied to the API). |
+| Service worker | Precaches the app shell (HTML, JS, CSS, icons, Latin fonts), so the app opens offline. `/api` is never cached. Off in `npm run dev`: run `npm run build`, then `npx vite preview` in `apps/web` to try it (port 4173, `/api` proxied to the API; `API_PROXY=http://localhost:3100` points it elsewhere). |
 | Updates | A new version shows "New version available" with Reload, and never reloads by itself, so unsaved hours stay. Open tabs check every hour. |
 | Install prompt | On phones from the second visit (one visit = one browser session): the browser's Install button on Android/Chrome, a Share → Add to Home Screen note on iOS. "Not now" hides it for good. |
-| Offline | The sign-in page says the device is offline, and the app continues to the requested page once the connection returns. Offline hours and receipts come in a later step. |
+| Offline reading | Me, Home, weeks (the open one and the weeks either side), expenses and reference lists are kept in IndexedDB (TanStack Query persister, 7 days, reset by each build). Admin and approval screens need a connection. |
+| Offline hours | Every edit is written to IndexedDB first (`lib/offline/drafts.ts`), then saved after a 1.5 s pause, on reconnect, at sign-in and when the app returns to the foreground. One request per week at a time. |
+| Conflicts | Each project-week has a `version` (a hash of its status and hours, so classic Timetrax edits change it too). Saves send `baseVersion`; a mismatch is a 409 with the conflicting projects, and nothing is saved. The week shows mine against theirs per day: Keep mine, Use theirs, or Recall and keep mine if it was submitted meanwhile. |
+| Offline receipts | Files added offline are kept on the device as "Waiting to upload" and sent when the connection returns. A refused upload stays with its reason until removed. |
+| Sign out | Clears drafts, queued receipts and the cached data from the device, after a warning if anything hasn't synced. |
+| Not offline | Submit, approve, reject, reports and admin. The sign-in page says the device is offline and continues once the connection returns. |
 
 Hosting must serve `sw.js`, `manifest.webmanifest` and `index.html` with `Cache-Control: no-cache`, and `/assets/*` (hashed names) as long-lived `immutable`. Otherwise updates are slow to arrive.
 

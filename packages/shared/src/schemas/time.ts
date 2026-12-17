@@ -44,6 +44,8 @@ export const projectWeek = z.object({
   projectName: z.string(),
   customerName: z.string(),
   timesheetId: z.number().nullable(),
+  /** Changes whenever the status or the hours change, here or in classic Timetrax. Saves send it back as baseVersion. */
+  version: z.string(),
   status: statusInfo,
   dueDate: isoDate,
   rejectComments: z.string().nullable(),
@@ -77,6 +79,8 @@ export const saveWeekRequest = z.object({
     .array(
       z.object({
         projectId: z.number().int(),
+        /** The version the edits started from; a different current version is a conflict (409). */
+        baseVersion: z.string(),
         /** Every cell of the project for the week; missing cells are cleared. */
         cells: z.array(cell),
       }),
@@ -84,6 +88,13 @@ export const saveWeekRequest = z.object({
     .min(1),
 });
 export type SaveWeekRequest = z.infer<typeof saveWeekRequest>;
+
+/** In a 409 from a save: changed = edited elsewhere since baseVersion; locked = no longer a draft. Nothing was saved. */
+export const saveConflict = z.object({
+  projectId: z.number().int(),
+  reason: z.enum(['changed', 'locked']),
+});
+export type SaveConflict = z.infer<typeof saveConflict>;
 
 export const submitRequest = z.object({
   weekStart: isoDate,

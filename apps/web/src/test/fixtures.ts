@@ -17,6 +17,7 @@ export const projectWeek = (id: number, cells: Cell[] = [], overrides: Partial<P
   projectName: `Project ${id}`,
   customerName: 'Acme Water',
   timesheetId: 1,
+  version: 'v1',
   status: { status: 'draft', code: 10, paid: false, step: null, steps: 1, nextApprover: null },
   dueDate: '2026-12-13',
   rejectComments: null,

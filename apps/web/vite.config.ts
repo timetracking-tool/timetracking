@@ -39,12 +39,17 @@ export default defineConfig({
       },
     }),
   ],
+  define: {
+    // Busts the persisted query cache on every build.
+    __BUILD_ID__: JSON.stringify(new Date().toISOString()),
+  },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   server: {
     port: 5173,
-    proxy: { '/api': 'http://localhost:3000' },
+    // API_PROXY points dev and preview at another API, e.g. a second one on synthetic data.
+    proxy: { '/api': process.env.API_PROXY ?? 'http://localhost:3000' },
   },
   test: {
     environment: 'jsdom',

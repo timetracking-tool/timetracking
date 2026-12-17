@@ -1,12 +1,15 @@
 import { ActionIcon, Alert, Box, Button, Card, Group, Image, Loader, SimpleGrid, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { IconCamera, IconFile, IconFileTypePdf, IconPaperclip, IconSparkles, IconTrash } from '@tabler/icons-react';
+import { IconCamera, IconCloudUpload, IconFile, IconFileTypePdf, IconPaperclip, IconSparkles, IconTrash } from '@tabler/icons-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExpenseReceipt, ExpenseReport, RECEIPT_EXTENSIONS, RECEIPT_MAX_FILES, RECEIPT_MAX_MB, RECEIPT_TYPES } from '@timetrax/shared';
 import { DragEvent, useEffect, useRef, useState } from 'react';
-import { api, apiBlob, errorText } from '@/lib/api/client';
+import { api, ApiError, apiBlob, errorText } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
+import { listQueued, QueuedReceipt, queueReceipts, removeQueued } from '@/lib/offline/receipts';
+import { offlineChanged } from '@/lib/offline/store';
 import { useIsPhone } from '@/lib/responsive';
+import { useSession } from '@/lib/session';
 
 const ACCEPT = [...RECEIPT_EXTENSIONS, ...RECEIPT_TYPES].join(',');
 
@@ -38,6 +41,38 @@ async function openReceipt(reportId: number, r: ExpenseReceipt) {
     tab?.close();
     notifications.show({ color: 'red', message: errorText(e) });
   }
+}
+
+/** Receipts for this report still on the device. */
+function useQueued(userId: string | undefined, reportId: number) {
+  const [queued, setQueued] = useState<QueuedReceipt[]>([]);
+  useEffect(() => {
+    if (!userId) return;
+    let live = true;
+    const refresh = () => void listQueued(userId, reportId).then((list) => live && setQueued(list));
+    refresh();
+    const off = offlineChanged.subscribe(refresh);
+    return () => {
+      live = false;
+      off();
+    };
+  }, [userId, reportId]);
+  return queued;
+}
+
+function QueuedThumb({ item }: { item: QueuedReceipt }) {
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    if (!item.type.startsWith('image/')) return;
+    const u = URL.createObjectURL(new Blob([item.data], { type: item.type }));
+    setUrl(u);
+    return () => URL.revokeObjectURL(u);
+  }, [item]);
+  return (
+    <Box h={88} bg="var(--mantine-color-default-hover)" style={{ borderRadius: 8, overflow: 'hidden', display: 'grid', placeItems: 'center', opacity: 0.7 }}>
+      {url ? <Image src={url} alt="" h={88} w="100%" fit="cover" style={{ objectPosition: 'top' }} /> : <IconCloudUpload size={32} stroke={1.4} color="var(--mantine-color-dimmed)" />}
+    </Box>
+  );
 }
 
 function Thumb({ reportId, receipt }: { reportId: number; receipt: ExpenseReceipt }) {
@@ -72,6 +107,13 @@ export function ReceiptsCard({ report, onFillLines }: Props) {
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const receipts = report.receipts;
+  const userId = useSession().me?.userId;
+  const queued = useQueued(userId, report.id);
+  // Offline: keep the files on the device; they upload when the connection returns.
+  const queue = (files: File[]) => {
+    if (!userId) return;
+    void queueReceipts(userId, report.id, files).then(() => setError(null));
+  };
 
   const setReceipts = (list: ExpenseReceipt[]) =>
     qc.setQueryData<ExpenseReport>(keys.expense(report.id), (r) => (r ? { ...r, receipts: list } : r));
@@ -86,7 +128,7 @@ export function ReceiptsCard({ report, onFillLines }: Props) {
       setReceipts(list);
       setError(null);
     },
-    onError: (e) => setError(errorText(e)),
+    onError: (e, files) => (e instanceof ApiError && e.kind === 'offline' ? queue(files) : setError(errorText(e))),
   });
   const remove = useMutation({
     mutationFn: (id: number) => api<void>(`/expense-reports/${report.id}/receipts/${id}`, { method: 'DELETE' }),
@@ -101,7 +143,8 @@ export function ReceiptsCard({ report, onFillLines }: Props) {
     const big = files.find((f) => f.size > RECEIPT_MAX_MB * 1024 * 1024);
     if (bad) return setError(`${bad.name}: use PDF, JPG, PNG or HEIC.`);
     if (big) return setError(`${big.name}: larger than ${RECEIPT_MAX_MB} MB.`);
-    if (receipts.length + files.length > RECEIPT_MAX_FILES) return setError(`A report can have up to ${RECEIPT_MAX_FILES} receipts.`);
+    if (receipts.length + queued.length + files.length > RECEIPT_MAX_FILES) return setError(`A report can have up to ${RECEIPT_MAX_FILES} receipts.`);
+    if (!navigator.onLine) return queue(files);
     upload.mutate(files);
   };
 
@@ -123,7 +166,7 @@ export function ReceiptsCard({ report, onFillLines }: Props) {
   return (
     <Card {...drop} style={dragging ? { outline: '2px dashed var(--mantine-color-trax-5)', outlineOffset: -6 } : undefined} data-testid="receipts">
       <Group justify="space-between" mb="xs">
-        <Text fw={600}>Receipts{receipts.length ? ` · ${receipts.length}` : ''}</Text>
+        <Text fw={600}>Receipts{receipts.length + queued.length ? ` · ${receipts.length + queued.length}` : ''}</Text>
         {canEdit && report.receiptReader && receipts.length > 0 && onFillLines && (
           <Button size="xs" variant="light" leftSection={<IconSparkles size={14} />} onClick={onFillLines}>
             Fill lines
@@ -135,7 +178,7 @@ export function ReceiptsCard({ report, onFillLines }: Props) {
           {error}
         </Alert>
       )}
-      {receipts.length > 0 ? (
+      {receipts.length + queued.length > 0 ? (
         <SimpleGrid cols={{ base: 3, sm: 4, lg: 2 }} spacing="xs" mb={canEdit ? 'sm' : 0}>
           {receipts.map((r) => (
             <Box key={r.id} pos="relative">
@@ -164,6 +207,30 @@ export function ReceiptsCard({ report, onFillLines }: Props) {
                   </ActionIcon>
                 </Tooltip>
               )}
+            </Box>
+          ))}
+          {queued.map((q) => (
+            <Box key={q.id} pos="relative" aria-label={`${q.name}, ${q.error ? 'not uploaded' : 'waiting to upload'}`}>
+              <QueuedThumb item={q} />
+              <Text size="xs" truncate mt={4} title={q.name}>
+                {q.name}
+              </Text>
+              <Text size="xs" c={q.error ? 'var(--tt-danger)' : 'dimmed'} title={q.error}>
+                {q.error ? 'Not uploaded' : 'Waiting to upload'}
+              </Text>
+              <Tooltip label={q.error ?? 'Remove'}>
+                <ActionIcon
+                  pos="absolute"
+                  top={4}
+                  right={4}
+                  size="sm"
+                  variant="default"
+                  aria-label={`Remove ${q.name}`}
+                  onClick={() => userId && void removeQueued(userId, q.id)}
+                >
+                  <IconTrash size={14} />
+                </ActionIcon>
+              </Tooltip>
             </Box>
           ))}
         </SimpleGrid>

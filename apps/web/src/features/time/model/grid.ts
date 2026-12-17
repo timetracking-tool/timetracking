@@ -147,3 +147,29 @@ export function lastDescription(cells: Cell[], taskId: number, beforeDate: strin
     .sort((a, b) => b.date.localeCompare(a.date));
   return prior[0]?.billableDescription ?? null;
 }
+
+export interface DayDifference {
+  date: string;
+  mine: number;
+  theirs: number;
+  /** Same hours, different descriptions or task split. */
+  detailsDiffer: boolean;
+}
+
+/** The days where my draft and the server's hours differ, for the conflict sheet. */
+export function dayDifferences(mine: Cell[], theirs: Cell[], days: string[]): DayDifference[] {
+  const key = (c: Cell) => `${c.taskId}|${c.billable}|${c.nonBillable}|${c.billableDescription}|${c.nonBillableDescription}`;
+  const onDay = (cells: Cell[], date: string) =>
+    cells
+      .filter((c) => c.date === date && !isEmptyCell(c))
+      .map(key)
+      .sort()
+      .join(';');
+  return days
+    .filter((date) => onDay(mine, date) !== onDay(theirs, date))
+    .map((date) => {
+      const m = dayTotal(mine, date);
+      const t = dayTotal(theirs, date);
+      return { date, mine: m, theirs: t, detailsDiffer: m === t };
+    });
+}

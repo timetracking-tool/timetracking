@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   addDays,
@@ -8,6 +9,7 @@ import {
   isoWeekNumber,
   MAX_DAY_HOURS,
   ProjectWeek,
+  SaveConflict,
   SaveWeekRequest,
   StatusCode,
   statusFromCode,
@@ -66,12 +68,26 @@ export class TimeService {
     const byId = new Map(current.projects.map((p) => [p.projectId, p]));
     const days = new Set(current.days);
 
+    // All or nothing: one conflict and nothing is saved.
+    const conflicts: (SaveConflict & { title: string })[] = [];
     for (const ts of req.timesheets) {
       const pw = byId.get(ts.projectId);
       if (!pw) throw new BadRequestException(`You're not assigned to project ${ts.projectId} this week.`);
       if (!pw.allowedActions.includes('save')) {
-        throw new ConflictException(`${pw.projectName} is ${pw.status.status} and can't be changed.`);
+        conflicts.push({ projectId: pw.projectId, reason: 'locked', title: `${pw.projectName} is ${pw.status.status} and can't be changed.` });
+      } else if (pw.version !== ts.baseVersion) {
+        conflicts.push({ projectId: pw.projectId, reason: 'changed', title: `${pw.projectName} changed elsewhere.` });
       }
+    }
+    if (conflicts.length) {
+      throw new ConflictException({
+        title: conflicts.length === 1 ? conflicts[0]!.title : `${conflicts.length} projects changed elsewhere or can't be changed.`,
+        conflicts: conflicts.map(({ projectId, reason }) => ({ projectId, reason })),
+      });
+    }
+
+    for (const ts of req.timesheets) {
+      const pw = byId.get(ts.projectId)!;
       const taskIds = new Set(pw.tasks.map((t) => t.taskId));
       for (const c of ts.cells) {
         if (!taskIds.has(c.taskId)) throw new BadRequestException(`Task ${c.taskId} isn't on ${pw.projectName}.`);
@@ -286,12 +302,14 @@ export class TimeService {
     const route = submitted ? headerRoute(header) : routeOfApproval(routeRow);
     const editable = isEditableStatus(status) && p.proj_status === 'Active';
     const toDate = assignments[0]?.res_ToDate;
+    const cells = header ? await this.cellsOf(header.tsh_ID) : [];
 
     return {
       projectId: p.proj_id,
       projectName: p.proj_name,
       customerName: customer?.cust_Name ?? '',
       timesheetId: header?.tsh_ID ?? null,
+      version: weekVersion(code, cells),
       status: this.workflow.statusInfo(code, route, header?.tsh_NextApproval ?? null, header?.tsh_Paid ?? null, names),
       dueDate: isoOf(header?.tsh_DueDate ?? fromIso(weekEndOf(weekStart))),
       rejectComments: status === 'rejected' ? (header?.tsh_RejectComments ?? null) : null,
@@ -302,7 +320,7 @@ export class TimeService {
         description: t.task_description,
         isLeave: LEAVE_TASKS.includes(t.task_name),
       })),
-      cells: header ? await this.cellsOf(header.tsh_ID) : [],
+      cells,
       allowsExpenses: p.proj_Expense?.trim() === 'Yes',
       expenseReportId: expense?.exh_ID ?? null,
       expenseStatus: statusFromCode(expense?.exh_Status ?? null),
@@ -367,6 +385,15 @@ export class TimeService {
     await this.timesheets.replaceCells(headerId, writes);
     await this.timesheets.updateHeader(headerId, { tsh_TotalHrs: round2(total), tsh_StatusDate: new Date() });
   }
+}
+
+/** A short hash of what an edit can conflict with: the status and every cell. */
+export function weekVersion(statusCode: number | null, cells: Cell[]): string {
+  const sorted = [...cells].sort((a, b) => a.taskId - b.taskId || a.date.localeCompare(b.date));
+  return createHash('sha256')
+    .update(JSON.stringify([statusCode, sorted]))
+    .digest('base64url')
+    .slice(0, 16);
 }
 
 function totalOf(cells: Cell[]): number {

@@ -16,7 +16,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       res
         .status(status)
         .type('application/problem+json')
-        .json({ type: 'about:blank', status, title, errors: extra.errors });
+        .json({ type: 'about:blank', status, title, errors: extra.errors, conflicts: extra.conflicts });
       return;
     }
     this.logger.error(exception);
