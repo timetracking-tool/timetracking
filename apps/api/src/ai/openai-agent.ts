@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import OpenAI from 'openai';
 import type { ResponseInputItem } from 'openai/resources/responses/responses';
-import { AgentError, AgentModel, AgentTask, callTool, nudge, toolSchema } from './agent';
+import { AgentError, AgentModel, AgentTask, callTool, masked, nudge, toolSchema } from './agent';
 
 /** Reasoning models take a reasoning effort; older chat models reject it. */
 const isReasoningModel = (model: string) => /^(o\d|gpt-5|gpt-6)/.test(model);
@@ -76,10 +76,10 @@ export class OpenAIAgentModel extends AgentModel {
     } catch (e) {
       if (e instanceof OpenAI.RateLimitError) throw new AgentError('busy', 'The receipt reader is busy. Try again shortly.');
       if (e instanceof OpenAI.AuthenticationError || e instanceof OpenAI.PermissionDeniedError) {
-        this.logger.error('OpenAI credentials were rejected.');
+        this.logger.error(`OpenAI credentials were rejected: ${masked(e.message)}`);
         throw new AgentError('auth', 'The receipt reader is not configured correctly. Contact your admin.');
       }
-      if (e instanceof OpenAI.APIError) this.logger.error(`OpenAI request failed: ${e.status} ${e.message}`);
+      if (e instanceof OpenAI.APIError) this.logger.error(`OpenAI request failed: ${masked(e.message)}`);
       else this.logger.error(e);
       throw new AgentError('failed', 'This file could not be read. Try again.');
     }

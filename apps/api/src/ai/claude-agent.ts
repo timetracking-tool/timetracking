@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { Logger } from '@nestjs/common';
-import { AgentError, AgentModel, AgentTask, callTool, nudge, toolSchema } from './agent';
+import { AgentError, AgentModel, AgentTask, callTool, masked, nudge, toolSchema } from './agent';
 
 /** Tool loop on Anthropic's Messages API. Credentials: ANTHROPIC_API_KEY or `ant auth login`. */
 export class ClaudeAgentModel extends AgentModel {
@@ -73,10 +73,10 @@ export class ClaudeAgentModel extends AgentModel {
     } catch (e) {
       if (e instanceof Anthropic.RateLimitError) throw new AgentError('busy', 'The receipt reader is busy. Try again shortly.');
       if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {
-        this.logger.error('Anthropic credentials were rejected.');
+        this.logger.error(`Anthropic credentials were rejected: ${masked(e.message)}`);
         throw new AgentError('auth', 'The receipt reader is not configured correctly. Contact your admin.');
       }
-      if (e instanceof Anthropic.APIError) this.logger.error(`Anthropic request failed: ${e.status} ${e.message}`);
+      if (e instanceof Anthropic.APIError) this.logger.error(`Anthropic request failed: ${masked(e.message)}`);
       else this.logger.error(e);
       throw new AgentError('failed', 'This file could not be read. Try again.');
     }

@@ -70,6 +70,9 @@ export async function callTool<O>(task: AgentTask<O>, name: string, rawInput: un
   }
 }
 
+/** Provider error text for logs, with anything that looks like an API key hidden. */
+export const masked = (message: string) => message.replace(/\b(sk-[\w-]*|sk_[\w-]*)[\w*.-]*/g, 'sk-…');
+
 export const nudge = (task: AgentTask<unknown>) => `Call ${task.finish.name} with your result.`;
 
 const safeJson = (s: string): unknown => {
