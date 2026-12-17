@@ -418,9 +418,14 @@ function Chooser({ view }: { view: WeekView }) {
                 </Table.Th>
                 <Table.Th w={44} aria-label="Pinned" />
                 <Table.Th>{sortHeader('project', 'Project')}</Table.Th>
-                <Table.Th>{sortHeader('thisWeek', 'This week')}</Table.Th>
-                <Table.Th ta="right">{sortHeader('lastWeek', 'Last week', true)}</Table.Th>
-                <Table.Th>Approvers</Table.Th>
+                <Table.Th w={210}>{sortHeader('thisWeek', 'This week')}</Table.Th>
+                <Table.Th w={130} ta="right">
+                  {sortHeader('lastWeek', 'Last week', true)}
+                </Table.Th>
+                {/* Clear gap after the right-aligned numbers before left-aligned text. */}
+                <Table.Th w={300} pl={48}>
+                  Approvers
+                </Table.Th>
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -461,7 +466,7 @@ function Chooser({ view }: { view: WeekView }) {
                   <Table.Td ta="right" className="num">
                     {p.lastWeekHours ? `${fmtHours(p.lastWeekHours)} h` : '–'}
                   </Table.Td>
-                  <Table.Td>
+                  <Table.Td pl={48}>
                     <Text size="sm">{p.route.map((r) => r.name).join(', ') || '—'}</Text>
                   </Table.Td>
                 </Table.Tr>

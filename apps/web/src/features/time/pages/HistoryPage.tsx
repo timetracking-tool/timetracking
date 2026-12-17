@@ -135,7 +135,9 @@ export function HistoryPage() {
                     )}
                   </Table.Td>
                   <Table.Td>
-                    <Text size="sm" style={{ whiteSpace: 'nowrap' }}>{t.submittedDate ? fmtStamp(t.submittedDate) : '—'}</Text>
+                    <Text size="sm" style={{ whiteSpace: 'nowrap' }} title={t.submittedDate ? fmtStamp(t.submittedDate) : undefined}>
+                      {t.submittedDate ? fmtDate(t.submittedDate.slice(0, 10)) : '—'}
+                    </Text>
                   </Table.Td>
                   <Table.Td ta="right" visibleFrom="lg">
                     <Anchor component={Link} to={linkFor(t)} size="sm" onClick={(e) => e.stopPropagation()} style={{ whiteSpace: 'nowrap' }}>
