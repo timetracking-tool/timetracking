@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { docStatus, isoDate } from './common';
 
 export const attentionItem = z.object({
-  kind: z.enum(['rejected', 'overdue', 'approvals', 'statusReport']),
+  kind: z.enum(['rejected', 'overdue', 'approvals']),
   text: z.string(),
   /** In-app link, e.g. /time/2026-12-07 */
   link: z.string(),

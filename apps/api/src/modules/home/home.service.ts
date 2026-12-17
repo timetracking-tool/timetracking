@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import {
-  addDays,
   AttentionItem,
   HomeView,
   isoWeekNumber,
@@ -74,15 +73,6 @@ export class HomeService {
           link: '/approvals',
         });
       }
-    }
-    const lastWeek = addDays(weekStart, -7);
-    const lastWeekView = await this.time.week(user, lastWeek);
-    for (const p of lastWeekView.projects.filter((x) => x.requiresStatusReport && !x.statusReportDone)) {
-      attention.push({
-        kind: 'statusReport',
-        text: `Status report missing: ${p.customerName}, last week`,
-        link: `/status/${p.projectId}/${lastWeek}`,
-      });
     }
 
     return {

@@ -1,15 +1,8 @@
-import { Button, Card, Grid, Group, Progress, SimpleGrid, Stack, Text, ThemeIcon, Title, UnstyledButton } from '@mantine/core';
-import {
-  IconArrowBackUp,
-  IconChevronRight,
-  IconCircleCheck,
-  IconClockExclamation,
-  IconFileText,
-  IconListCheck,
-  IconPlus,
-} from '@tabler/icons-react';
+import { Anchor, Button, Card, Grid, Group, Progress, SimpleGrid, Stack, Text, Title, UnstyledButton } from '@mantine/core';
+import { IconChevronRight, IconListCheck, IconPlus } from '@tabler/icons-react';
 import { useQuery } from '@tanstack/react-query';
-import { AttentionItem, homeView, HomeView, todayIso } from '@timetrax/shared';
+import { HomeProject, homeView, HomeView, todayIso } from '@timetrax/shared';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ErrorState, LoadingState } from '@/components/States';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -18,13 +11,17 @@ import { api } from '@/lib/api/client';
 import { keys } from '@/lib/api/keys';
 import { fmtHours, fmtDate, fmtWeek, fmtWeekday } from '@/lib/format';
 import { useMe } from '@/lib/session';
+import { AttentionList } from './AttentionList';
 
-const ICONS: Record<AttentionItem['kind'], { Icon: typeof IconArrowBackUp; color: string }> = {
-  rejected: { Icon: IconArrowBackUp, color: 'red' },
-  overdue: { Icon: IconClockExclamation, color: 'orange' },
-  approvals: { Icon: IconCircleCheck, color: 'trax' },
-  statusReport: { Icon: IconFileText, color: 'gray' },
-};
+/** Items shown beside the week card; the rest are on /attention. */
+const ATTENTION_ON_HOME = 3;
+/** Project cards shown before "Show all". */
+const PROJECTS_ON_HOME = 6;
+
+/** Has hours, a sent timesheet or an expense report this week. */
+function isActive(p: HomeProject) {
+  return p.hours > 0 || (p.timeStatus !== 'notStarted' && p.timeStatus !== 'draft') || p.expenseReportId !== null;
+}
 
 function greeting() {
   const h = new Date().getHours();
@@ -34,13 +31,16 @@ function greeting() {
 /** B1: three blocks only: this week, by project, needs attention (frontend-design §6.7). */
 export function HomePage() {
   const me = useMe();
-  const query = useQuery({ queryKey: keys.home, queryFn: () => api<HomeView>('/home', { schema: homeView }) });
+  const query = useHomeView();
+  const [allProjects, setAllProjects] = useState(false);
   if (query.isPending) return <LoadingState />;
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   const home = query.data;
   const today = todayIso();
   const toGo = Math.max(0, home.expectedHours - home.totalHours);
   const emptyWeekdays = home.days.filter((d, i) => i < 5 && d.date < today && d.hours === 0);
+  const projects = [...home.projects.filter(isActive), ...home.projects.filter((p) => !isActive(p))];
+  const shownProjects = allProjects ? projects : projects.slice(0, PROJECTS_ON_HOME);
 
   const week = (
     <Card>
@@ -85,29 +85,11 @@ export function HomePage() {
       <Text size="xs" fw={700} c="dimmed" tt="uppercase" mb="sm">
         Needs attention
       </Text>
-      {!home.attention.length ? (
-        <Text size="sm" c="dimmed">
-          Nothing pending.
-        </Text>
-      ) : (
-        <Stack gap={4}>
-          {home.attention.map((a, i) => {
-            const { Icon, color } = ICONS[a.kind];
-            return (
-              <UnstyledButton key={i} component={Link} to={a.link} py={8} style={{ borderRadius: 8 }}>
-                <Group wrap="nowrap" gap="sm">
-                  <ThemeIcon variant="light" color={color} radius="xl">
-                    <Icon size={16} />
-                  </ThemeIcon>
-                  <Text size="sm" style={{ flex: 1 }}>
-                    {a.text}
-                  </Text>
-                  <IconChevronRight size={16} color="var(--tt-muted)" />
-                </Group>
-              </UnstyledButton>
-            );
-          })}
-        </Stack>
+      <AttentionList items={home.attention.slice(0, ATTENTION_ON_HOME)} />
+      {home.attention.length > ATTENTION_ON_HOME && (
+        <Anchor component={Link} to="/attention" size="sm" fw={500} mt="xs" display="inline-block">
+          View all ({home.attention.length})
+        </Anchor>
       )}
     </Card>
   );
@@ -136,7 +118,7 @@ export function HomePage() {
           </Card>
         ) : (
           <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="md">
-            {home.projects.map((p) => (
+            {shownProjects.map((p) => (
               <Card key={p.projectId} padding="md">
                 <Text fw={600} mb="xs">
                   {p.customerName} · {p.projectName}
@@ -163,9 +145,19 @@ export function HomePage() {
             ))}
           </SimpleGrid>
         )}
+        {projects.length > PROJECTS_ON_HOME && (
+          <Anchor component="button" type="button" size="sm" fw={500} mt="sm" onClick={() => setAllProjects((v) => !v)}>
+            {allProjects ? 'Show fewer' : `Show all (${projects.length})`}
+          </Anchor>
+        )}
       </div>
     </Stack>
   );
+}
+
+/** GET /home, shared by Home and the Needs attention page. */
+export function useHomeView() {
+  return useQuery({ queryKey: keys.home, queryFn: () => api<HomeView>('/home', { schema: homeView }) });
 }
 
 function Row({ label, to, children }: { label: string; to: string; children: React.ReactNode }) {

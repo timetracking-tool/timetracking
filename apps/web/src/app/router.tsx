@@ -16,6 +16,7 @@ import { ForbiddenPage, NotFoundPage, RouteErrorPage } from '@/features/errors/E
 import { ExpenseEditorPage } from '@/features/expenses/ExpenseEditorPage';
 import { ExpensesPage } from '@/features/expenses/ExpensesPage';
 import { NewExpensePage } from '@/features/expenses/NewExpensePage';
+import { AttentionPage } from '@/features/home/AttentionPage';
 import { HomePage } from '@/features/home/HomePage';
 import { MorePage } from '@/features/profile/MorePage';
 import { ProfilePage } from '@/features/profile/ProfilePage';
@@ -81,6 +82,7 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <Landing /> },
           { path: 'home', element: <HomePage /> },
+          { path: 'attention', element: <AttentionPage /> },
           { path: 'time', element: <TimeLanding /> },
           { path: 'time/history', element: <HistoryPage /> },
           { path: 'time/:weekStart', element: <WeekPage /> },
