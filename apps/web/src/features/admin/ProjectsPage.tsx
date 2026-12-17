@@ -63,7 +63,7 @@ export function ProjectsPage() {
             <Card key={p.projectId} padding="sm" component={Link} to={`/admin/projects/${p.projectId}`}>
               <Group justify="space-between" wrap="nowrap">
                 <Text fw={600} truncate>
-                  {p.customerName} · {p.projectName}
+                  {p.projectName}
                 </Text>
                 <RouteBadge p={p} />
               </Group>

@@ -53,14 +53,14 @@ export class HomeService {
     for (const item of history.filter((h) => h.status.status === 'rejected')) {
       attention.push({
         kind: 'rejected',
-        text: `Week ${isoWeekNumber(item.weekStart)} · ${item.customerName}: rejected`,
+        text: `Week ${isoWeekNumber(item.weekStart)} · ${item.projectName}: rejected`,
         link: `/time/${item.weekStart}?project=${item.projectId}`,
       });
     }
     for (const item of history.filter((h) => h.status.status === 'draft' && h.weekStart < weekStart)) {
       attention.push({
         kind: 'overdue',
-        text: `Week ${isoWeekNumber(item.weekStart)} · ${item.customerName}: overdue, due ${shortDate(item.dueDate)}`,
+        text: `Week ${isoWeekNumber(item.weekStart)} · ${item.projectName}: overdue, due ${shortDate(item.dueDate)}`,
         link: `/time/${item.weekStart}`,
       });
     }

@@ -68,7 +68,7 @@ export function ExpensesPage() {
                 <StatusBadge status={r.status} size="sm" />
               </Group>
               <Text size="sm">
-                {r.customerName} · {r.description}
+                {r.projectName} · {r.description}
               </Text>
               <Text size="sm" fw={600} className="num">
                 {fmtMoney(r.total, r.currency)} · {r.lineCount} {r.lineCount === 1 ? 'line' : 'lines'}
@@ -107,9 +107,6 @@ export function ExpensesPage() {
                   <Table.Td miw={140}>
                     <Text size="sm" fw={500} lineClamp={2} title={r.projectName}>
                       {r.projectName}
-                    </Text>
-                    <Text size="xs" c="dimmed" lineClamp={1}>
-                      {r.customerName}
                     </Text>
                   </Table.Td>
                   <Table.Td miw={140}>

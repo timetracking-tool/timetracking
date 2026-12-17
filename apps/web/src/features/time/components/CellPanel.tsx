@@ -55,7 +55,7 @@ function CellEditor({ project, taskId, date, onChange }: { project: ProjectWeek;
           </Text>
         </Group>
         <Text size="xs" c="dimmed">
-          {fmtDayLong(date)} · {project.customerName}
+          {fmtDayLong(date)} · {project.projectName}
         </Text>
       </div>
 
@@ -137,7 +137,7 @@ function WeekDescriptions({ project, days, selected, onSelect }: { project: Proj
   return (
     <>
       <Text size="xs" fw={700} c="dimmed" tt="uppercase" mb={6}>
-        This week · {project.customerName}
+        This week · {project.projectName}
       </Text>
       {!entries.length && (
         <Text size="sm" c="dimmed">

@@ -45,7 +45,7 @@ function Review({ data }: { data: TimesheetReview }) {
         title={item.resource.name}
         subtitle={
           <>
-            {item.customerName} · {item.projectName} · <WeekLabel weekStart={item.weekStart} />
+            {item.projectName} · <WeekLabel weekStart={item.weekStart} />
           </>
         }
         badge={<StatusBadge status={item.status} />}
@@ -156,7 +156,7 @@ function Review({ data }: { data: TimesheetReview }) {
           <Stack>
             <Card>
               <Text fw={600} mb="xs">
-                This week on {data.item.customerName}
+                This week on {data.item.projectName}
               </Text>
               <Group justify="space-between" py={4}>
                 <Text size="sm">Hours</Text>

@@ -57,7 +57,7 @@ export function MyHoursPage() {
                 <div key={p.projectName}>
                   <Group justify="space-between" mb={4}>
                     <Text size="sm">
-                      {p.customerName} · {p.projectName}
+                      {p.projectName}
                     </Text>
                     <Text size="sm" fw={600} className="num">
                       {fmtHours(p.hours, fmt)}

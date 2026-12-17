@@ -44,7 +44,7 @@ function Review({ data }: { data: ExpenseReview }) {
         title={item.resource.name}
         subtitle={
           <>
-            {item.customerName} · {item.projectName} · <WeekLabel weekStart={item.weekStart} />
+            {item.projectName} · <WeekLabel weekStart={item.weekStart} />
           </>
         }
         badge={<StatusBadge status={item.status} />}

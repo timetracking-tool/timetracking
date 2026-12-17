@@ -214,7 +214,7 @@ function Editor({ report }: { report: ExpenseReport }) {
   return (
     <>
       <PageHeader
-        title={`${report.customerName} · ${report.projectName}`}
+        title={`${report.projectName}`}
         subtitle={<WeekLabel weekStart={report.weekStart} />}
         badge={<StatusBadge status={report.status} />}
         back="/expenses"

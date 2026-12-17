@@ -70,7 +70,7 @@ export function EntryEditor({ view, target, onApply, onClose }: Props) {
           <Select
             label="Project"
             placeholder="Choose a project"
-            data={editable.map((p) => ({ value: String(p.projectId), label: `${p.customerName} · ${p.projectName}` }))}
+            data={editable.map((p) => ({ value: String(p.projectId), label: `${p.projectName}` }))}
             value={projectId ? String(projectId) : null}
             onChange={(v) => {
               setProjectId(v ? Number(v) : undefined);
@@ -93,7 +93,7 @@ export function EntryEditor({ view, target, onApply, onClose }: Props) {
       ) : (
         <div>
           <Text fw={600}>
-            {task?.name} · {project?.customerName}
+            {task?.name} · {project?.projectName}
           </Text>
           <Text size="sm" c="dimmed">
             {fmtDayLong(target.date)}

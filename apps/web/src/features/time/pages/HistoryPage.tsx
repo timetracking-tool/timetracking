@@ -68,7 +68,7 @@ export function HistoryPage() {
                 <StatusBadge status={t.status} size="sm" />
               </Group>
               <Text size="sm">
-                {t.customerName} · {fmtHours(t.totalHours)} h ({fmtHours(t.billableHours)} billable)
+                {t.projectName} · {fmtHours(t.totalHours)} h ({fmtHours(t.billableHours)} billable)
               </Text>
               {withNote(t) && (
                 <Text size="sm" c={t.status.status === 'rejected' ? 'var(--tt-danger)' : 'dimmed'} lineClamp={2}>
@@ -107,9 +107,6 @@ export function HistoryPage() {
                   <Table.Td miw={140}>
                     <Text size="sm" fw={500} lineClamp={2} title={t.projectName}>
                       {t.projectName}
-                    </Text>
-                    <Text size="xs" c="dimmed" lineClamp={1}>
-                      {t.customerName}
                     </Text>
                   </Table.Td>
                   <Table.Td ta="right" style={{ whiteSpace: 'nowrap' }}>

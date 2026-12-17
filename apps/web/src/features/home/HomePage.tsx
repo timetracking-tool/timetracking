@@ -121,7 +121,7 @@ export function HomePage() {
             {shownProjects.map((p) => (
               <Card key={p.projectId} padding="md">
                 <Text fw={600} mb="xs">
-                  {p.customerName} · {p.projectName}
+                  {p.projectName}
                 </Text>
                 <Row label="Time" to={`/time/${home.weekStart}?project=${p.projectId}`}>
                   <StatusBadge status={p.timeStatus} size="sm" />

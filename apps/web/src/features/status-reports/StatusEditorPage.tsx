@@ -61,7 +61,7 @@ function Editor({ report }: { report: StatusReport }) {
 
   return (
     <>
-      <PageHeader title={`${report.customerName} · ${report.projectName}`} subtitle={<WeekLabel weekStart={report.weekStart} />} back="/status" />
+      <PageHeader title={`${report.projectName}`} subtitle={<WeekLabel weekStart={report.weekStart} />} back="/status" />
       {save.error && (
         <Alert color="red" mb="md">
           {save.error instanceof ApiError ? save.error.message : 'Something went wrong.'}

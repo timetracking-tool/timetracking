@@ -78,7 +78,7 @@ function SubmitReview({ view }: { view: WeekView }) {
                   label={
                     <Group justify="space-between" w="100%" wrap="nowrap">
                       <Text fw={600}>
-                        {p.customerName} · {p.projectName}
+                        {p.projectName}
                         {p.status.status === 'rejected' && (
                           <Text span c="var(--tt-danger)" size="sm" fw={500}>
                             {' '}
@@ -133,7 +133,7 @@ function SubmitReview({ view }: { view: WeekView }) {
       {noExpense.map((p) => (
         <Alert key={`x${p.projectId}`} color="blue" icon={<IconInfoCircle />} p="sm">
           <Group justify="space-between">
-            <Text size="sm">No expense for {p.customerName} this week.</Text>
+            <Text size="sm">No expense for {p.projectName} this week.</Text>
             <Anchor component={Link} to={`/expenses/new?project=${p.projectId}&week=${view.weekStart}`} size="sm">
               Add expenses
             </Anchor>

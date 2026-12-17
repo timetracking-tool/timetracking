@@ -54,7 +54,7 @@ export function NewExpensePage() {
             <Select
               label="Project"
               placeholder={projects.length ? 'Choose a project' : 'No projects allow expenses'}
-              data={projects.map((p) => ({ value: String(p.projectId), label: `${p.customerName} · ${p.projectName}` }))}
+              data={projects.map((p) => ({ value: String(p.projectId), label: `${p.projectName}` }))}
               value={projectId}
               onChange={setProjectId}
               disabled={!projects.length}

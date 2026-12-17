@@ -70,7 +70,7 @@ export class TimeService {
       const pw = byId.get(ts.projectId);
       if (!pw) throw new BadRequestException(`You're not assigned to project ${ts.projectId} this week.`);
       if (!pw.allowedActions.includes('save')) {
-        throw new ConflictException(`${pw.customerName} · ${pw.projectName} is ${pw.status.status} and can't be changed.`);
+        throw new ConflictException(`${pw.projectName} is ${pw.status.status} and can't be changed.`);
       }
       const taskIds = new Set(pw.tasks.map((t) => t.taskId));
       for (const c of ts.cells) {

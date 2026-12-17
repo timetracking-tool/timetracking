@@ -56,7 +56,7 @@ export function AssignmentsTable({ rows, mode, owner, options, disabled }: Props
   const title = (a: Assignment) =>
     mode === 'user' ? (
       <Link to={`/admin/projects/${a.projectId}/team`}>
-        {a.customerName} · {a.projectName}
+        {a.projectName}
       </Link>
     ) : (
       <Link to={`/admin/users/${encodeURIComponent(a.resourceId)}`}>{a.resourceName}</Link>

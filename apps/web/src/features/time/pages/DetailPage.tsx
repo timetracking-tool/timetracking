@@ -43,7 +43,7 @@ export function DetailPage() {
   return (
     <>
       <PageHeader
-        title={`${project.customerName} · ${project.projectName}`}
+        title={`${project.projectName}`}
         subtitle={
           <>
             <WeekLabel weekStart={week.weekStart} /> · {fmtHours(projectTotal(project.cells))} h{submittedDate ? ` · submitted ${fmtStamp(submittedDate)}` : ''}

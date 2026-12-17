@@ -104,7 +104,7 @@ function DesktopEntry({ editor, picked, others, weekStart, setTarget, goSubmit, 
         <WeekSwitcher weekStart={weekStart} to={weekUrl} />
         {picked.map((p) => (
           <Badge key={p.projectId} variant="light" tt="none">
-            {p.customerName}
+            {p.projectName}
           </Badge>
         ))}
         <Anchor component={Link} to={changeUrl} size="sm">
@@ -239,7 +239,7 @@ function PhoneProjectCard({ project, day, editor, onOpen }: { project: ProjectWe
   return (
     <Card padding="sm">
       <Text fw={600} size="sm" mb={4}>
-        {project.customerName} · {project.projectName}
+        {project.projectName}
       </Text>
       {!editable && (
         <Text size="sm" c="dimmed">

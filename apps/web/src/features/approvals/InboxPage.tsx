@@ -169,7 +169,7 @@ function PendingList({ items }: { items: ApprovalItem[] }) {
                   <Table.Tr key={i.id}>
                     <Table.Td>{i.resource.name}</Table.Td>
                     <Table.Td c="dimmed">
-                      {i.customerName} · {i.projectName}
+                      {i.projectName}
                     </Table.Td>
                     <Table.Td>
                       <WeekLabel weekStart={i.weekStart} size="xs" />
@@ -278,7 +278,7 @@ function ItemCard({ item }: { item: ApprovalItem }) {
             </Text>
             <Group gap={6} wrap="nowrap">
               <Text size="sm" c="dimmed" truncate>
-                {item.customerName} · {item.projectName}
+                {item.projectName}
               </Text>
               {waiting && item.advisories > 0 && (
                 <Badge color="orange" variant="outline" size="sm" tt="none" leftSection={<IconAlertTriangle size={12} />} style={{ flexShrink: 0 }}>

@@ -29,7 +29,7 @@ export function DayList({ projects, date, weekStart, onOpen }: { projects: Proje
             <Group justify="space-between" mb={4} wrap="nowrap">
               <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
                 <Text fw={600} size="sm" truncate>
-                  {p.customerName} · {p.projectName}
+                  {p.projectName}
                 </Text>
                 {!editable && <IconLock size={14} color="var(--tt-muted)" aria-label="Locked" />}
               </Group>

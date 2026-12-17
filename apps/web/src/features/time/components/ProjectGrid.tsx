@@ -358,7 +358,7 @@ export function ProjectCard({ project, days, rowOffset, handlers, collapsible = 
             </ActionIcon>
           )}
           <Text fw={600}>
-            {project.customerName} · {project.projectName}
+            {project.projectName}
           </Text>
           <StatusBadge status={project.status} size="sm" />
           {!editable && <IconLock size={16} color="var(--tt-muted)" aria-label="Locked" />}
@@ -520,7 +520,7 @@ export function DayTotalsCard({ projects, days, title = 'Day total', lockedRows 
                   <Group gap={6} wrap="nowrap">
                     <IconLock size={14} color="var(--tt-muted)" />
                     <Text size="sm" c="dimmed" truncate>
-                      {p.customerName} ({p.status.status === 'notStarted' ? 'not selected' : 'locked'})
+                      {p.projectName} ({p.status.status === 'notStarted' ? 'not selected' : 'locked'})
                     </Text>
                   </Group>
                 </Table.Td>

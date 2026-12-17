@@ -37,7 +37,7 @@ export function StatusListPage() {
               <Group justify="space-between" wrap="nowrap">
                 <Stack gap={0} style={{ minWidth: 0 }}>
                   <Text fw={600} truncate>
-                    {r.customerName} · {r.projectName}
+                    {r.projectName}
                   </Text>
                   <WeekLabel weekStart={r.weekStart} size="sm" />
                 </Stack>

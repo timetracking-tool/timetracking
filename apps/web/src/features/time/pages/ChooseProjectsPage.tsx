@@ -84,7 +84,7 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: 'lastWeek', label: 'Hours last week' },
 ];
 
-const nameOf = (p: ProjectWeek) => `${p.customerName} · ${p.projectName}`;
+const nameOf = (p: ProjectWeek) => p.projectName;
 
 /**
  * Pinned projects always come first, whatever the sort. Suggested: rejected first, then hours
@@ -152,7 +152,7 @@ function PinButton({
   pinned: boolean;
   onToggle: () => void;
 }) {
-  const label = `${pinned ? 'Unpin' : 'Pin'} ${project.customerName} · ${project.projectName}`;
+  const label = `${pinned ? 'Unpin' : 'Pin'} ${project.projectName}`;
   return (
     <ActionIcon
       variant="subtle"
@@ -381,7 +381,7 @@ function Chooser({ view }: { view: WeekView }) {
                 p="sm"
                 px="md"
                 style={{ flex: 1, minWidth: 0 }}
-                label={`${p.customerName} · ${p.projectName}`}
+                label={p.projectName}
                 description={[
                   p.status.status === 'notStarted'
                     ? 'Not started'
@@ -435,7 +435,7 @@ function Chooser({ view }: { view: WeekView }) {
                     <Checkbox
                       checked={picked.includes(String(p.projectId))}
                       onChange={() => toggle(p.projectId)}
-                      aria-label={`${p.customerName} · ${p.projectName}`}
+                      aria-label={p.projectName}
                     />
                   </Table.Td>
                   <Table.Td px={0}>
@@ -447,7 +447,7 @@ function Chooser({ view }: { view: WeekView }) {
                   </Table.Td>
                   <Table.Td>
                     <Text size="sm" fw={500}>
-                      {p.customerName} · {p.projectName}
+                      {p.projectName}
                     </Text>
                     <Text size="xs" c="dimmed">
                       {hint(p, lastPicks, view.weekStart)}
@@ -490,7 +490,7 @@ function Chooser({ view }: { view: WeekView }) {
             <Group key={p.projectId} gap="xs" py={4}>
               <IconLock size={14} color="var(--tt-muted)" />
               <Text size="sm">
-                {p.customerName} · {fmtHours(projectTotal(p.cells))} h
+                {p.projectName} · {fmtHours(projectTotal(p.cells))} h
               </Text>
               <StatusBadge status={p.status} size="sm" />
             </Group>

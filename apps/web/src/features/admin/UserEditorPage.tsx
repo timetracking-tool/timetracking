@@ -108,7 +108,7 @@ function UserForm({ user }: { user?: UserDetail }) {
   });
   const err = (path: string) => fieldError(save.error, path);
   const assigned = new Set(user?.assignments.map((a) => a.projectId));
-  const projectOptions = (projects.data ?? []).filter((p) => p.active && !assigned.has(p.projectId)).map((p) => ({ value: String(p.projectId), label: `${p.customerName} · ${p.projectName}` }));
+  const projectOptions = (projects.data ?? []).filter((p) => p.active && !assigned.has(p.projectId)).map((p) => ({ value: String(p.projectId), label: `${p.projectName}` }));
   const setTab = (t: string | null) => user && navigate(`/admin/users/${encodeURIComponent(user.userId)}${t === 'details' ? '' : `/${t}`}`, { replace: true });
 
   const details = (
@@ -189,7 +189,7 @@ function UserForm({ user }: { user?: UserDetail }) {
                       <span key={`${r.projectId}${r.docType}`}>
                         {i > 0 && ', '}
                         <Anchor component={Link} to={`/admin/projects/${r.projectId}/approvals`} size="sm">
-                          {r.customerName} · {r.projectName}
+                          {r.projectName}
                         </Anchor>{' '}
                         ({r.docType === 'expense' ? 'expenses' : 'timesheets'})
                       </span>

@@ -10,7 +10,7 @@ import { HomePage } from './HomePage';
 const attention = (n: number): AttentionItem[] =>
   Array.from({ length: n }, (_, i) => ({ kind: 'overdue', text: `Week ${40 + i} · Acme Water: overdue`, link: `/time/2026-10-0${i + 1}` }));
 
-const projectTitles = () => screen.getAllByText(/^Acme Water · /).map((e) => e.textContent);
+const projectTitles = () => screen.getAllByText(/^Project \d+$/).map((e) => e.textContent);
 
 describe('Home', () => {
   it('shows at most 3 attention items and links to the rest', async () => {
@@ -46,13 +46,13 @@ describe('Home', () => {
     ];
     mockApi({ 'GET /home': homeView({ projects }) });
     renderWithProviders(<HomePage />);
-    await screen.findByText('Acme Water · Project 7');
-    expect(projectTitles()).toEqual(['Project 7', 'Project 8', 'Project 9', 'Project 1', 'Project 2', 'Project 3'].map((p) => `Acme Water · ${p}`));
+    await screen.findByText('Project 7');
+    expect(projectTitles()).toEqual(['Project 7', 'Project 8', 'Project 9', 'Project 1', 'Project 2', 'Project 3']);
 
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Show all (10)' }));
     expect(projectTitles()).toHaveLength(10);
-    expect(projectTitles().at(-1)).toBe('Acme Water · Project 10');
+    expect(projectTitles().at(-1)).toBe('Project 10');
     await user.click(screen.getByRole('button', { name: 'Show fewer' }));
     expect(projectTitles()).toHaveLength(6);
   });
@@ -60,7 +60,7 @@ describe('Home', () => {
   it('links each project row to its week and status report', async () => {
     mockApi({ 'GET /home': homeView({ projects: [homeProject(4, { hours: 2, timeStatus: 'draft', statusReport: 'due' })] }) });
     renderWithProviders(<HomePage />);
-    const card = (await screen.findByText('Acme Water · Project 4')).closest('.mantine-Card-root') as HTMLElement;
+    const card = (await screen.findByText('Project 4')).closest('.mantine-Card-root') as HTMLElement;
     expect(within(card).getByRole('link', { name: /Time/ })).toHaveAttribute('href', '/time/2026-12-07?project=4');
     expect(within(card).getByRole('link', { name: /Status report/ })).toHaveAttribute('href', '/status/4/2026-12-07');
   });

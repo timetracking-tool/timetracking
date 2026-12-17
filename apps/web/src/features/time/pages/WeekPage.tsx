@@ -306,7 +306,7 @@ function CopyLastWeekSheet({ opened, onClose, view, editor }: { opened: boolean;
         <Checkbox.Group value={picked} onChange={setPicked} label="Projects">
           <Stack gap="xs" mt="xs">
             {editable.map((p) => (
-              <Checkbox key={p.projectId} value={String(p.projectId)} label={`${p.customerName} · ${p.projectName}`} description={`${fmtHours(p.lastWeekHours)} h last week`} />
+              <Checkbox key={p.projectId} value={String(p.projectId)} label={`${p.projectName}`} description={`${fmtHours(p.lastWeekHours)} h last week`} />
             ))}
           </Stack>
         </Checkbox.Group>
